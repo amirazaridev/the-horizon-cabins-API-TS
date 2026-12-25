@@ -149,5 +149,7 @@ vite.config.ts.timestamp-*
 .vite/
 /src/generated/prisma
 
-
+# Prisma Skills
 .workbuddy-ai
+.agents
+skills-lock.json
