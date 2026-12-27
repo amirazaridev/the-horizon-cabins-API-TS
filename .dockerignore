@@ -1,0 +1,26 @@
+.git
+.gitignore
+node_modules
+dist
+coverage
+logs
+*.log
+.vscode
+.idea
+.workbuddy-ai
+.agents
+
+# Never send local env files or secrets into the build context.
+.env
+.env.*
+src/generated
+
+# Not needed to build or run the container.
+tests
+vitest*.ts
+eslint.config.ts
+PORTFOLIO_REVIEW.md
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore
