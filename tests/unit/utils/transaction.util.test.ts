@@ -2,10 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Prisma } from "../../../src/generated/prisma/client.js";
 import { withSerializableRetry } from "../../../src/utils/transaction.util.js";
 
-/**
- * ساخت یک خطای واقعی Prisma با کد مورد نظر.
- * `PrismaClientKnownRequestError` سازنده‌ی عمومی دارد و برای تست کافی است.
- */
 function prismaError(code: string): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError("boom", {
     code,
@@ -13,10 +9,6 @@ function prismaError(code: string): Prisma.PrismaClientKnownRequestError {
   });
 }
 
-/**
- * helper: یک promise + handler تزریق‌شده بساز تا rejection قبل از
- * اجرای تایمرها هندل شده باشد (جلوگیری از unhandled rejection).
- */
 function withHandler<T>(fn: () => Promise<T>) {
   const promise = fn();
   const result = promise.then(
@@ -60,7 +52,6 @@ describe("transaction.util / withSerializableRetry", () => {
     const fn = vi.fn().mockRejectedValue(error);
 
     const { result } = withHandler(() => withSerializableRetry(fn, 2));
-    // ۲ تلاش مجدد → ۳ فراخوانی کل؛ هر بار تا سقف backoff جلو می‌رویم.
     await vi.advanceTimersByTimeAsync(1000);
 
     await expect(result).resolves.toEqual({ ok: false, error });
@@ -75,7 +66,6 @@ describe("transaction.util / withSerializableRetry", () => {
     await vi.advanceTimersByTimeAsync(1000);
 
     await expect(result).resolves.toEqual({ ok: false, error });
-    // retries=0 یعنی فقط یک تلاش.
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
@@ -160,11 +150,9 @@ describe("transaction.util / withSerializableRetry", () => {
 
     const { result } = withHandler(() => withSerializableRetry(fn));
 
-    // بعد از 49ms هنوز retry شروع نشده.
     await vi.advanceTimersByTimeAsync(49);
     expect(fn).toHaveBeenCalledTimes(1);
 
-    // در 100ms قطعاً فراخوانی دوم انجام شده است.
     await vi.advanceTimersByTimeAsync(60);
     await expect(result).resolves.toEqual({ ok: true, value: "done" });
     expect(fn).toHaveBeenCalledTimes(2);

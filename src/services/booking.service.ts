@@ -40,7 +40,6 @@ function assertBookingOwnership(booking: { guest: { userId: number } }, userId: 
   }
 }
 
-/** نسخه‌ی داخلی؛ شامل guest.userId برای چک ownership و وضعیت. */
 async function getBookingWithOwnerOrThrow(id: number) {
   const booking = await bookingRepository.findBookingWithOwnerById(id);
   if (!booking) {
@@ -49,7 +48,6 @@ async function getBookingWithOwnerOrThrow(id: number) {
   return booking;
 }
 
-/** نسخه‌ی پاسخ API؛ بدون guest.userId. بعد از هر عملیاتی که رکورد را تغییر می‌دهد استفاده می‌شود. */
 async function getBookingResponseOrThrow(id: number) {
   const booking = await bookingRepository.findBookingById(id);
   if (!booking) {
@@ -68,7 +66,6 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
 
   const settings = currentSettings();
 
-  //* قواعد تاریخ رزرو — از تابع مشترک با endpoint قیمت‌گذاری استفاده می‌شود.
   const { numNights } = validateStayRange(
     { startDate: input.startDate, endDate: input.endDate },
     settings,
@@ -92,7 +89,6 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
   const limits = getPricingLimits();
   const paymentDeadline = addMinutes(now, settings.paymentDeadlineMinutes);
 
-  //* تراکنش ممکن است چند بار اجرا شود؛ پس هیچ side effect بیرون از آن داخل callback نگذار.
   const created = await withSerializableRetry(() =>
     prisma.$transaction(
       async (tx) => {
@@ -128,7 +124,6 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
           );
         }
 
-        //* قیمت همیشه از موتور قیمت‌گذاری محاسبه می‌شود (هرگز از CabinDailyPrice خوانده نمی‌شود).
         const activeRules = await priceRuleRepository.findActiveRulesForCabin(input.cabinId, tx);
 
         const quote = quoteStayPrice(
@@ -144,14 +139,9 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
           });
         }
 
-        //* جمع کل به‌صورت سرریز-امن داخل موتور انجام شده است.
         const totalPrice = quote.totalPrice;
 
-        //* شامل بررسی اختیاری expectedTotalPrice (تغییر قیمت بین دو درخواست).
-        if (
-          input.expectedTotalPrice !== undefined &&
-          input.expectedTotalPrice !== totalPrice
-        ) {
+        if (input.expectedTotalPrice !== undefined && input.expectedTotalPrice !== totalPrice) {
           throw new AppError(
             "The price of this stay has changed",
             HTTP_STATUS.CONFLICT,
@@ -171,7 +161,6 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
             endDate: input.endDate,
             numNights,
             numGuests: input.numGuests,
-            //* cabinPrice اکنون جمع کل اقامت است (subtotal) — نه قیمت یک شب.
             cabinPrice: totalPrice,
             totalPrice,
             status: "pending",
@@ -202,8 +191,6 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
     ),
   );
 
-  //* خواندنِ پاسخ بعد از commit انجام می‌شود تا تراکنش کوتاه بماند و احتمال
-  //* write conflict (که به P2034 منجر می‌شود) بالا نرود.
   return (await bookingRepository.findBookingById(created.id)) ?? created;
 }
 
@@ -250,7 +237,6 @@ export async function payBooking(id: number, userId: number): Promise<Booking> {
     );
   }
 
-  //* هم‌خوان با شرط paymentDeadline > paidAt در confirmPendingBooking
   if (booking.paymentDeadline <= now) {
     throw new AppError(
       "The payment deadline for this booking has passed",
@@ -314,7 +300,6 @@ export async function updateBookingStatus(id: number, input: UpdateStatusInput):
     );
   }
 
-  //* چک‌این فقط از تاریخ شروع رزرو به بعد مجاز است
   if (input.status === "checkedIn" && isBefore(todayInTimezone(TIMEZONE, now), booking.startDate)) {
     throw new AppError(
       "Check-in is not allowed before the booking start date",

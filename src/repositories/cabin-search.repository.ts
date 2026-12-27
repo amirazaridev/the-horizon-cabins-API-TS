@@ -10,27 +10,12 @@ import {
 import { addDaysUtc, nightsBetween, todayInTimezone } from "../utils/date.util.js";
 import { cabinOrderBySql, isBookingCountSort, needsRawSortPath } from "../utils/cabin-sort.util.js";
 
-/**
- * کوئری‌های raw مربوط به قیمت‌گذاری کابین‌ها (لیست/فیلتر/مرتب‌سازی روی
- * `cabin_daily_prices`). این توابع قبلاً داخل `cabin.repository.ts` بودند و
- * عمداً جدا شده‌اند تا repository کابین تنها CRUD خالص را نگه دارد.
- * رفتار و امضاها دقیقاً حفظ شده است.
- */
-
 const OCCUPYING_STATUS_SQL = Prisma.raw(
   OCCUPYING_STATUSES.map((status) => `'${BOOKING_STATUS_DB[status]}'`).join(", "),
 );
 
 const RANKING_STATUS_SQL = Prisma.raw(RANKING_STATUS_SQL_LIST);
 
-/**
- * زیرکوئری شمارش رزرو هر کابین (برای سورت `most_booked`).
- *
- * وضعیت‌های شمرده‌شده: `confirmed` + `checkedIn` + `checkedOut` (رزروهای
- * واقعی‌شده)؛ `pending` و `cancelled` شمرده نمی‌شوند. یک ردیف به‌ازای هر کابین
- * برمی‌گرداند تا LEFT JOIN آن تعداد ردیف‌ها را چند برابر نکند (COUNT(*) OVER()
- * سالم بماند).
- */
 const BOOKING_COUNT_JOIN = Prisma.sql`
   LEFT JOIN (
     SELECT b."cabin_id" AS id, COUNT(*)::int AS "bookingCount"
@@ -45,7 +30,6 @@ const cabinInclude = {
   include: { city: { select: { id: true, name: true } } },
 } as const;
 
-/** آیا این درخواست به مسیر «قیمت‌محور» (raw SQL) نیاز دارد؟ */
 export function needsPricingPath(filters?: CabinFilters): boolean {
   if (!filters) return false;
   return (
@@ -57,19 +41,11 @@ export function needsPricingPath(filters?: CabinFilters): boolean {
   );
 }
 
-/**
- * مسیر قیمت‌محور (P6):
- *  ۱. شناسه‌ی کابین‌های واجد شرایط فیلترهای غیرقیمتی (Prisma).
- *  ۲. یک کوئری پارامتری روی CabinDailyPrice برای فیلتر قیمت، موجودی،
- *     مرتب‌سازی، صفحه‌بندی و شمارش کل.
- *  ۳. بارگذاری کابین‌های همان صفحه و بازچینی بر اساس ترتیب SQL.
- */
 export async function findAllCabinsWithPricing(params: {
   where: Prisma.CabinWhereInput;
   skip: number;
   limit: number;
   filters: CabinFilters;
-  /** پنجره‌ی محاسبه‌ی startingPrice — از تنظیمات مؤثر تزریق می‌شود. */
   startingPriceWindowDays: number;
 }): Promise<{ data: CabinWithPricing[]; total: number }> {
   const { where, skip, limit, filters, startingPriceWindowDays } = params;
@@ -86,7 +62,6 @@ export async function findAllCabinsWithPricing(params: {
 
   if (candidateIds.length === 0) return { data: [], total: 0 };
 
-  //* ترتیب نهایی از util مشترک سورت می‌آید (قیمت / تعداد رزرو / ستون).
   const orderByPrice = cabinOrderBySql(filters.sort);
   const withBookingCount = isBookingCountSort(filters.sort);
 
@@ -155,11 +130,9 @@ interface PricingRow {
   id: number;
   sortPrice: number | null;
   nights: number | null;
-  /** فقط در سورت `most_booked` انتخاب می‌شود (برای ORDER BY). */
   bookingCount?: number | null;
 }
 
-/** حالت اقامت (با تاریخ): totalPrice = SUM(finalPrice) روی شب‌های اقامت. */
 async function queryStayPricing(params: {
   candidateIds: number[];
   filters: CabinFilters;
@@ -180,7 +153,6 @@ async function queryStayPricing(params: {
     : Prisma.empty;
   const bookingCountJoin = withBookingCount ? BOOKING_COUNT_JOIN : Prisma.empty;
 
-  //* فیلتر قیمت شبانه‌ی میانگین: total >= min*nights AND total <= max*nights
   const priceFilter = filters.price
     ? Prisma.sql`AND "sortPrice" >= ${filters.price.min * nights} AND "sortPrice" <= ${filters.price.max * nights}`
     : Prisma.empty;
@@ -226,7 +198,6 @@ async function queryStayPricing(params: {
   return { rows, total };
 }
 
-/** حالت startingFrom (بدون تاریخ): startingPrice = MIN(finalPrice) در پنجره. */
 async function queryStartingPrice(params: {
   candidateIds: number[];
   filters: CabinFilters;
@@ -254,7 +225,6 @@ async function queryStartingPrice(params: {
     : Prisma.empty;
   const bookingCountJoin = withBookingCount ? BOOKING_COUNT_JOIN : Prisma.empty;
 
-  //* فیلتر قیمت بدون تاریخ روی startingPrice.
   const priceFilter = filters.price
     ? Prisma.sql`AND "sortPrice" >= ${filters.price.min} AND "sortPrice" <= ${filters.price.max}`
     : Prisma.empty;
@@ -284,10 +254,6 @@ async function queryStartingPrice(params: {
   return { rows, total };
 }
 
-/**
- * افزودن startingPrice به مسیر بدون پارامتر (سازگاری با خروجی جدید).
- * کابین‌های بدون ردیف تقویم → null.
- */
 export async function enrichWithStartingPrice(
   cabins: CabinWithCity[],
   startingPriceWindowDays: number,

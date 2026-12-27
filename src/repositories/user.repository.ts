@@ -55,26 +55,14 @@ export async function createUser(data: Prisma.UserCreateInput): Promise<SafeUser
   return prisma.user.create({ data });
 }
 
-/* ==========================================================================
-   پنل مدیریت کاربران
-   ========================================================================== */
-
-/**
- * ساخت `where` لیست کاربران.
- *
- * ⚠️ دامنه‌ی لیست از `filters.roles` می‌آید (پیش‌فرض `["guest"]`) تا صفحه‌ی
- * «افراد و مهمانان» فقط مهمان‌ها و صفحه‌ی «مدیران» فقط admin/owner را ببیند.
- */
 function buildUserWhereClause(filters: UserFilters): Prisma.UserWhereInput {
-  const roles =
-    filters.roles && filters.roles.length > 0 ? filters.roles : (["guest"] as const);
+  const roles = filters.roles && filters.roles.length > 0 ? filters.roles : (["guest"] as const);
 
   const where: Prisma.UserWhereInput = { role: { in: [...roles] } };
 
   if (filters.active !== undefined) where.active = filters.active;
 
   if (filters.q) {
-    //* جستجو روی ایمیل حساب یا نام/تلفن پروفایل مهمان — همه بدون حساسیت به بزرگی/کوچکی.
     where.OR = [
       { email: { contains: filters.q, mode: "insensitive" } },
       { guest: { is: { fullName: { contains: filters.q, mode: "insensitive" } } } },
@@ -85,7 +73,6 @@ function buildUserWhereClause(filters: UserFilters): Prisma.UserWhereInput {
   return where;
 }
 
-/** یک صفحه از کاربران + شمارش کل، با فیلترهای نقش/جستجو/وضعیت. */
 export async function findManyUsers({
   skip,
   limit,
@@ -111,7 +98,6 @@ export async function findManyUsers({
   return { data, total };
 }
 
-/** یافتن یک کاربر (هر نقشی) با شناسه — برای اعمال گاردهای سیاست در سرویس. */
 export async function findManagedUserById(id: number): Promise<AdminUser | null> {
   return prisma.user.findFirst({
     where: { id },
@@ -119,17 +105,10 @@ export async function findManagedUserById(id: number): Promise<AdminUser | null>
   });
 }
 
-/** شمارش مالکان — برای اعمال سقف «حداکثر دو مالک». */
 export async function countOwners(): Promise<number> {
   return prisma.user.count({ where: { role: "owner" } });
 }
 
-/**
- * شمارش وابستگی‌هایی که حذف کاربر را ناممکن می‌کنند.
- *
- * ⚠️ FKهای `Booking.guest` و `PriceRule.createdBy/updatedBy` روی `Restrict`
- * هستند؛ پس قبل از حذف باید مطمئن شویم وگرنه Prisma خطای FK می‌دهد.
- */
 export async function countUserDependencies(
   id: number,
 ): Promise<{ bookings: number; priceRules: number }> {
@@ -141,7 +120,6 @@ export async function countUserDependencies(
   return { bookings, priceRules };
 }
 
-/** فعال/غیرفعال‌کردن حساب کاربر. */
 export async function updateUserStatus(id: number, active: boolean): Promise<AdminUser> {
   return prisma.user.update({
     where: { id },
@@ -150,7 +128,6 @@ export async function updateUserStatus(id: number, active: boolean): Promise<Adm
   });
 }
 
-/** تغییر نقش کاربر. */
 export async function updateUserRole(id: number, role: UserRole): Promise<AdminUser> {
   return prisma.user.update({
     where: { id },
@@ -159,7 +136,6 @@ export async function updateUserRole(id: number, role: UserRole): Promise<AdminU
   });
 }
 
-/** حذف کامل کاربر (پروفایل مهمان با Cascade حذف می‌شود). */
 export async function deleteUserById(id: number): Promise<void> {
   await prisma.user.delete({ where: { id } });
 }

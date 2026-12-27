@@ -24,7 +24,6 @@ export async function getAllAmenities(req: Request, res: Response) {
   sendSuccess(res, { data: { amenities } });
 }
 
-/** پیشنهادهای تخفیف لحظه‌آخری — `?limit=` اختیاری (پیش‌فرض ۵). */
 export async function getLastMinute(req: Request, res: Response): Promise<void> {
   const { limit } = getQuery<{ limit: number }>(req);
   const cabins = await cabinService.getLastMinuteCabins(limit);
@@ -43,7 +42,6 @@ export async function getCabinCategories(req: Request, res: Response): Promise<v
   sendSuccess(res, { data: { categories } });
 }
 
-/** قیمت‌گذاری عمومی یک بازه‌ی اقامت (بدون ایجاد رزرو). */
 export async function getPriceQuote(req: Request, res: Response): Promise<void> {
   const cabinId = getIntParam(req, "cabinId");
   const { startDate, endDate } = getQuery<{ startDate: Date; endDate: Date }>(req);

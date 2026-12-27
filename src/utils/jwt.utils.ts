@@ -2,13 +2,6 @@ import jwt, { type SignOptions } from "jsonwebtoken";
 import env from "../config/env.js";
 import type { UserRole } from "../generated/prisma/client.js";
 
-/**
- * محتوای توکن JWT.
- *
- * `role` عمداً داخل توکن قرار می‌گیرد تا لایه‌ی BFF (Next.js) بتواند
- * در `proxy.ts` بدون کوئری به دیتابیس، مسیر درست کاربر را تشخیص دهد
- * (admin/owner → dashboard، guest → صفحه اصلی).
- */
 export interface JwtPayload {
   id: number;
   role: UserRole;

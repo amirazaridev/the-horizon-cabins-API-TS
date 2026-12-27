@@ -2,9 +2,7 @@ import { prisma } from "../../src/config/database.js";
 import type { UserRole } from "../../src/generated/prisma/enums.js";
 import { users, SEED_USER_PASSWORD, type SeedUser } from "./data/user.js";
 
-/** شناسه‌ی حساب‌های پایه به‌تفکیک نقش. */
 export type SeededUserIds = Record<UserRole, number>;
-
 
 async function ensureUser(role: UserRole, { email, guestFullName }: SeedUser): Promise<number> {
   const existing = await prisma.user.findUnique({ where: { email } });
@@ -25,13 +23,6 @@ async function ensureUser(role: UserRole, { email, guestFullName }: SeedUser): P
   return userId;
 }
 
-/**
- * seed حساب‌های پایه‌ی سیستم (owner/admin/guest) به‌همراه پروفایل مهمان.
- *
- * idempotent است: اجرای مجدد، حساب‌ها/پروفایل‌های موجود را با مقادیر مرجع
- * همگام می‌کند. خروجی، شناسه‌ی هر نقش است تا seedهای وابسته (مثل قواعد قیمت)
- * بتوانند بدون ساخت کاربر، به `owner` ارجاع بدهند.
- */
 export async function seedUsers(): Promise<SeededUserIds> {
   const owner = await ensureUser("owner", users.owner);
   const admin = await ensureUser("admin", users.admin);

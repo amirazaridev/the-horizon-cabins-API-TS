@@ -48,15 +48,12 @@ describe.skipIf(!isIntegrationDbAvailable())("user.routes (integration)", () => 
     });
 
     it("should update the guest profile and return the GET /user/me shape", async () => {
-      const res = await request(app)
-        .patch(USER_ME_PATH)
-        .set("Cookie", cookieFor(guest))
-        .send({
-          fullName: "New Name",
-          phoneNumber: "09123456789",
-          nationalId: "1234567890",
-          dateOfBirth: "1991-08-03",
-        });
+      const res = await request(app).patch(USER_ME_PATH).set("Cookie", cookieFor(guest)).send({
+        fullName: "New Name",
+        phoneNumber: "09123456789",
+        nationalId: "1234567890",
+        dateOfBirth: "1991-08-03",
+      });
 
       expect(res.status).toBe(200);
       expect(res.body.status).toBe("success");
@@ -65,9 +62,7 @@ describe.skipIf(!isIntegrationDbAvailable())("user.routes (integration)", () => 
         phoneNumber: "09123456789",
         nationalId: "1234567890",
       });
-      // `@db.Date` با زمان UTC می‌آید؛ فقط بخش تاریخ مهم است.
       expect(res.body.data.guest.dateOfBirth.slice(0, 10)).toBe("1991-08-03");
-      // نقش guest در پاسخ حذف می‌شود (مثل GET /user/me).
       expect(res.body.data.user.role).toBeUndefined();
     });
 

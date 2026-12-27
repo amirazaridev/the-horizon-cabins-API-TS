@@ -33,11 +33,6 @@ const labelSchema = z.string().trim().max(100, { message: "label cannot exceed 1
 // Create
 // -------------------------------------
 
-/**
- * سقف مجموع درصد تخفیف/افزایش از تنظیمات مؤثر می‌آید → factory.
- * فقط روی قاعده‌ی فعلی (`percent`) و نوعش چک می‌کند؛ سقفِ مجموع روی مجموعه‌ی
- * قواعد در سرویس (validateRuleSet) بررسی می‌شود.
- */
 function buildCreatePriceRuleBodySchema(settings: AppSettings) {
   return z
     .object({
@@ -74,8 +69,6 @@ function buildCreatePriceRuleBodySchema(settings: AppSettings) {
             message: "weekdays must not be provided for a dateRange rule",
           });
         }
-        // ⚠️ اگر اعتبارسنجی خودِ فیلد رد شده باشد، مقدار همچنان رشته است؛
-        // مقایسه‌ی تاریخ فقط وقتی هر دو مقدار واقعاً Date باشند انجام می‌شود.
         if (
           rule.startDate instanceof Date &&
           rule.endDate instanceof Date &&

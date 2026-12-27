@@ -2,7 +2,6 @@ import { prisma, PrismaTransactionClient } from "../config/database.js";
 import { OCCUPYING_STATUSES } from "../constants/booking.constants.js";
 import { Prisma } from "../generated/prisma/client.js";
 import type { Booking, BookingStatus, CancellationReason } from "../generated/prisma/client.js";
-// نکته: Booking برای امضای توابع create/update همچنان لازم است.
 import { BookingFilters, FindAllBookingsParams } from "../types/booking.types.js";
 
 type Db = typeof prisma | PrismaTransactionClient;
@@ -10,7 +9,6 @@ type Db = typeof prisma | PrismaTransactionClient;
 function buildWhereClause(filters: BookingFilters): Prisma.BookingWhereInput {
   const where: Prisma.BookingWhereInput = {};
 
-  //* فیلتر چندوضعیتی (داشبورد) اولویت دارد؛ وگرنه تک‌وضعیتی (جریان مهمان).
   if (filters.statuses && filters.statuses.length > 0) {
     where.status = { in: filters.statuses };
   } else if (filters.status) {
@@ -20,10 +18,8 @@ function buildWhereClause(filters: BookingFilters): Prisma.BookingWhereInput {
   if (filters.cabinId !== undefined) where.cabinId = filters.cabinId;
   if (filters.guestId !== undefined) where.guestId = filters.guestId;
 
-  //* فیلتر شهر از طریق رابطه‌ی اقامتگاه.
   if (filters.cityId !== undefined) where.cabin = { cityId: filters.cityId };
 
-  //* محدودسازی/جستجوی مهمان — هر دو شرط روی همان رابطه‌ی `guest` می‌نشینند.
   const guestWhere: Prisma.GuestWhereInput = {};
   if (filters.guestUserId !== undefined) guestWhere.userId = filters.guestUserId;
   if (filters.guestQuery) {
@@ -67,7 +63,6 @@ export async function findAllBookings({ skip, limit, filters }: FindAllBookingsP
   return { data, total };
 }
 
-/** select پاسخ؛ شامل userId نیست چون نباید به کلاینت برسد. */
 const bookingResponseSelect = {
   id: true,
   startDate: true,
@@ -102,10 +97,6 @@ const bookingResponseSelect = {
   },
 } satisfies Prisma.BookingSelect;
 
-/**
- * نسخه‌ی داخلی برای سرویس؛ شامل `guest.userId` است تا چک ownership و وضعیت انجام شود.
- * این خروجی هرگز مستقیماً به controller برنمی‌گردد.
- */
 export async function findBookingWithOwnerById(id: number) {
   return prisma.booking.findUnique({
     where: { id },
@@ -116,7 +107,6 @@ export async function findBookingWithOwnerById(id: number) {
   });
 }
 
-/** نسخه‌ی پاسخ API؛ `guest.userId` را برنمی‌گرداند. */
 export async function findBookingById(id: number, db: Db = prisma) {
   return db.booking.findUnique({
     where: { id },
@@ -158,10 +148,6 @@ export interface BookedRange {
   endDate: Date;
 }
 
-/**
- * بازه‌های تاریخِ قفل‌شده‌ی یک کابین را برمی‌گرداند.
- * فقط رزروهای فعال (pending/confirmed/checkedIn) به‌عنوان تاریخ‌های رزرو‌شده در نظر گرفته می‌شوند.
- */
 export async function findBookedDateRanges(
   cabinId: number,
   range: { from: Date; to: Date },
@@ -196,7 +182,6 @@ export interface BookingNightInput {
   appliedRules: Prisma.InputJsonValue;
 }
 
-/** درج اسنپ‌شات قیمت شب‌های یک رزرو (batch). */
 export async function createBookingNights(
   bookingId: number,
   nights: BookingNightInput[],
@@ -209,7 +194,6 @@ export async function createBookingNights(
   return count;
 }
 
-/** فقط اگر هنوز pending و مهلت پرداخت نگذشته باشد، تایید می‌کند. */
 export async function confirmPendingBooking(
   id: number,
   data: { paidAt: Date; paymentReference: string },
@@ -222,7 +206,6 @@ export async function confirmPendingBooking(
   return count === 1;
 }
 
-/** فقط اگر هنوز pending باشد، لغو می‌کند. */
 export async function cancelPendingBooking(
   id: number,
   cancelledAt: Date,
@@ -236,7 +219,6 @@ export async function cancelPendingBooking(
   return count === 1;
 }
 
-/** فقط اگر status هنوز همان مقداری باشد که اعتبارسنجی روی آن انجام شده، تغییر می‌دهد. */
 export async function transitionBookingStatus(
   id: number,
   from: BookingStatus,
@@ -266,7 +248,6 @@ export async function expirePendingBookings(
   return result.count;
 }
 
-/** تعداد رزروهای آینده‌ی غیرلغوشده با تعداد مهمان بیشتر از سقف داده‌شده. */
 export async function countUpcomingBookingsAboveGuests(
   maxGuests: number,
   today: Date,

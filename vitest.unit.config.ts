@@ -1,9 +1,5 @@
 import { defineConfig } from "vitest/config";
 
-/**
- * پروژه‌ی unit — بدون دیتابیس و سریع.
- * تست‌های unit فقط چیزهای pure و mock‌شده را پوشش می‌دهند.
- */
 export default defineConfig({
   test: {
     name: "unit",

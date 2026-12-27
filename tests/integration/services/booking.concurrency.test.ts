@@ -9,12 +9,6 @@ import { prisma } from "../../../src/config/database.js";
 
 useIntegrationDb();
 
-/**
- * تست هم‌زمانی در سطح سرویس با دیتابیس واقعی.
- *
- * هدف: وقتی چند درخواست یک بازه‌ی یکسان را هم‌زمان رزرو می‌کنند، فقط یکی موفق
- * شود و بقیه با خطای ۴۰۹ (نه ۵۰۰ یا خطای ناشناخته) برگردند.
- */
 describe.skipIf(!isIntegrationDbAvailable())("createBooking concurrency (integration)", () => {
   let cabinId: number;
   let guestUserId: number;
@@ -23,15 +17,12 @@ describe.skipIf(!isIntegrationDbAvailable())("createBooking concurrency (integra
     await resetDatabase();
     cabinId = (await createCabin({ regularPrice: 1_000_000 })).id;
     guestUserId = (await createUser({ role: "guest" })).id;
-
-    // مهمان دوم و سوم برای پرهیز از برخورد سقف pending در سناریوی هم‌زمانی.
   });
 
   afterAll(async () => {
     await resetDatabase().catch(() => undefined);
   });
 
-  /** ساخت چند کاربرِ مهمان جداگانه تا سقف pending هرکدام مستقل باشد. */
   async function manyGuests(count: number): Promise<number[]> {
     const ids: number[] = [];
     for (let i = 0; i < count; i += 1) {
@@ -40,7 +31,6 @@ describe.skipIf(!isIntegrationDbAvailable())("createBooking concurrency (integra
     return ids;
   }
 
-  /** تاریخ‌های near-future که سقف MAX_ADVANCE_BOOKING_DAYS را رد نکنند. */
   function futureRange(offsetDays: number, nights = 2) {
     const start = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000);
     const end = new Date(start.getTime() + nights * 24 * 60 * 60 * 1000);
@@ -62,11 +52,9 @@ describe.skipIf(!isIntegrationDbAvailable())("createBooking concurrency (integra
     const fulfilled = results.filter((r) => r.status === "fulfilled");
     const rejected = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
 
-    // دقیقاً یکی موفق.
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(count - 1);
 
-    // هیچ خطای ناشناخته/۵۰۰ نباید باشد؛ همه باید AppError با ۴۰۹ باشند.
     for (const r of rejected) {
       const error = r.reason as unknown;
       expect(error).toBeInstanceOf(AppError);
@@ -77,7 +65,6 @@ describe.skipIf(!isIntegrationDbAvailable())("createBooking concurrency (integra
       );
     }
 
-    // فقط یک رزرو در دیتابیس ساخته شده است.
     const bookings = await prisma.booking.findMany({ where: { cabinId } });
     expect(bookings).toHaveLength(1);
   });
@@ -102,7 +89,6 @@ describe.skipIf(!isIntegrationDbAvailable())("createBooking concurrency (integra
 
   it("should allow disjoint concurrent bookings to all succeed", async () => {
     const userIds = await manyGuests(2);
-    //* هر دو بازه باید داخل افق ۱۲۰ روزه باشند (endDate <= today + 120).
     const inputA = { cabinId, ...futureRange(30, 2), numGuests: 1 };
     const inputB = { cabinId, ...futureRange(60, 2), numGuests: 1 };
 
@@ -126,7 +112,6 @@ describe.skipIf(!isIntegrationDbAvailable())("createBooking concurrency (integra
     for (const r of results) {
       if (r.status === "rejected") {
         const error = r.reason as AppError;
-        // هرگز نباید خطای خام Prisma (بدون statusCode) بیرون بزند.
         expect(error).toBeInstanceOf(AppError);
         expect(error.statusCode).toBeLessThan(500);
       }

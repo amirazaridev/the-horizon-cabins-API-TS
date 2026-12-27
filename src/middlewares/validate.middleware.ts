@@ -9,11 +9,6 @@ export interface RequestValidationSchema {
   query?: ZodType;
 }
 
-/**
- * اسکیمای پویا: چون برخی کران‌ها (مثل بازه‌ی قیمت یا طول اقامت) از جدول
- * `Setting` می‌آیند، این اسکیماها به‌جای مقدار ثابت با تنظیمات مؤثر ساخته
- * می‌شوند. `validate` هم اسکیمای ثابت و هم این factory را می‌پذیرد.
- */
 export type RequestValidationSchemaFactory = (settings: AppSettings) => RequestValidationSchema;
 
 export function validate(schema: RequestValidationSchema | RequestValidationSchemaFactory) {

@@ -10,7 +10,6 @@ const ctx = useIntegrationDb();
 void ctx;
 const app = getTestApp();
 
-//* روتر کاربران در `routes/index.ts` روی مسیر مفرد `/user` مانت شده است.
 const USERS_PATH = `${API_BASE}/user`;
 
 describe.skipIf(!isIntegrationDbAvailable())("users routes (integration)", () => {
@@ -134,20 +133,12 @@ describe.skipIf(!isIntegrationDbAvailable())("users routes (integration)", () =>
     expect(asOwner.status).toBe(200);
     expect(asOwner.body.data.user.role).toBe("admin");
 
-    //* پس از ارتقا دیگر «مهمان» نیست، پس از لیست خارج می‌شود.
     const after = await list();
     expect(after.body.data.users).toHaveLength(0);
   });
 
-  /* ==========================================================================
-     سیاست‌های دسترسی
-     ========================================================================== */
-
   const patch = (path: string, user: typeof admin, body: Record<string, unknown>) =>
-    request(app)
-      .patch(`${USERS_PATH}${path}`)
-      .set("Cookie", cookieFor(user))
-      .send(body);
+    request(app).patch(`${USERS_PATH}${path}`).set("Cookie", cookieFor(user)).send(body);
 
   const remove = (id: number, user: typeof admin) =>
     request(app).delete(`${USERS_PATH}/${id}`).set("Cookie", cookieFor(user));
@@ -156,9 +147,7 @@ describe.skipIf(!isIntegrationDbAvailable())("users routes (integration)", () =>
     const res = await list("roles=admin,owner", owner);
 
     expect(res.status).toBe(200);
-    const roles = (res.body.data.users as Array<{ role: string }>)
-      .map((user) => user.role)
-      .sort();
+    const roles = (res.body.data.users as Array<{ role: string }>).map((user) => user.role).sort();
     expect(roles).toEqual(["admin", "owner"]);
   });
 

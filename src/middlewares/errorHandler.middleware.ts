@@ -72,10 +72,7 @@ export const errorHandler = (err: unknown, req: Request, res: Response, _next: N
       message: issue.message,
     }));
     logger.info(err.issues);
-  }
-
-  //  خطاهای شناخته‌شده Prisma
-  else if (err instanceof Prisma.PrismaClientKnownRequestError) {
+  } else if (err instanceof Prisma.PrismaClientKnownRequestError) {
     const mapped = prismaErrorMap[err.code];
     isOperational = true;
     if (mapped) {
@@ -87,8 +84,7 @@ export const errorHandler = (err: unknown, req: Request, res: Response, _next: N
       code = ErrorCode.DATABASE_ERROR;
       message = "A database error occurred";
     }
-  }
-  else if (
+  } else if (
     err instanceof Error &&
     err.name === "DriverAdapterError" &&
     (err.cause as { kind?: string } | undefined)?.kind === "TransactionWriteConflict"
@@ -97,9 +93,7 @@ export const errorHandler = (err: unknown, req: Request, res: Response, _next: N
     code = ErrorCode.TRANSACTION_CONFLICT;
     message = "The request conflicted with another operation, please try again";
     isOperational = true;
-  }
-  //  خطای ساختاری Prisma
-  else if (err instanceof Prisma.PrismaClientValidationError) {
+  } else if (err instanceof Prisma.PrismaClientValidationError) {
     statusCode = 400;
     code = ErrorCode.DATABASE_VALIDATION_ERROR;
     message = "Submitted data does not match the expected database structure";

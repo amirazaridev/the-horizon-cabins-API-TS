@@ -161,8 +161,18 @@ describe.skipIf(!isIntegrationDbAvailable())("dashboard.routes (integration)", (
       const cabinB = await createCabin({ cityId: cityB.id });
       const guestId = bookingGuest.guestId!;
 
-      await createBooking({ cabinId: cabinA.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14") });
-      await createBooking({ cabinId: cabinB.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14") });
+      await createBooking({
+        cabinId: cabinA.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+      });
+      await createBooking({
+        cabinId: cabinB.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+      });
 
       const snapshot = await snapshotOf(`${rangeQuery}&cityIds=${cityA.id}`);
       expect(snapshot.bookings).toHaveLength(1);
@@ -176,8 +186,18 @@ describe.skipIf(!isIntegrationDbAvailable())("dashboard.routes (integration)", (
       const cabinB = await createCabin();
       const guestId = bookingGuest.guestId!;
 
-      await createBooking({ cabinId: cabinA.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14") });
-      await createBooking({ cabinId: cabinB.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14") });
+      await createBooking({
+        cabinId: cabinA.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+      });
+      await createBooking({
+        cabinId: cabinB.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+      });
 
       const snapshot = await snapshotOf(`${rangeQuery}&cabinIds=${cabinB.id}`);
       expect(snapshot.bookings).toHaveLength(1);
@@ -185,14 +205,24 @@ describe.skipIf(!isIntegrationDbAvailable())("dashboard.routes (integration)", (
     });
 
     it("filters by booking status", async () => {
-      // کابین‌های جدا لازم است: DB یک exclusion constraint روی
-      // «عدم هم‌پوشانی رزروهای یک کابین» دارد.
       const cabinConfirmed = await createCabin();
       const cabinCancelled = await createCabin();
       const guestId = bookingGuest.guestId!;
 
-      await createBooking({ cabinId: cabinConfirmed.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14"), status: "confirmed" });
-      await createBooking({ cabinId: cabinCancelled.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14"), status: "cancelled" });
+      await createBooking({
+        cabinId: cabinConfirmed.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+        status: "confirmed",
+      });
+      await createBooking({
+        cabinId: cabinCancelled.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+        status: "cancelled",
+      });
 
       const snapshot = await snapshotOf(`${rangeQuery}&statuses=confirmed`);
       expect(snapshot.bookings).toHaveLength(1);
@@ -205,9 +235,27 @@ describe.skipIf(!isIntegrationDbAvailable())("dashboard.routes (integration)", (
       const cabinConfirmed = await createCabin();
       const cabinCancelled = await createCabin();
 
-      await createBooking({ cabinId: cabinPending.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14"), status: "pending" });
-      await createBooking({ cabinId: cabinConfirmed.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14"), status: "confirmed" });
-      await createBooking({ cabinId: cabinCancelled.id, guestId, startDate: utcDate("2026-06-12"), endDate: utcDate("2026-06-14"), status: "cancelled" });
+      await createBooking({
+        cabinId: cabinPending.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+        status: "pending",
+      });
+      await createBooking({
+        cabinId: cabinConfirmed.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+        status: "confirmed",
+      });
+      await createBooking({
+        cabinId: cabinCancelled.id,
+        guestId,
+        startDate: utcDate("2026-06-12"),
+        endDate: utcDate("2026-06-14"),
+        status: "cancelled",
+      });
 
       const unpaid = await snapshotOf(`${rangeQuery}&paymentStatuses=unpaid`);
       expect(unpaid.bookings.map((b: { status: string }) => b.status).sort()).toEqual([
@@ -227,9 +275,12 @@ describe.skipIf(!isIntegrationDbAvailable())("dashboard.routes (integration)", (
     it("computes the previous period and returns compareBookings", async () => {
       const cabin = await createCabin();
       const guestId = bookingGuest.guestId!;
-      // بازه ۲۰۲۶-۰۶-۱۰ تا ۲۰۲۶-۰۶-۲۰ یازده روز است ⇒ دوره‌ی قبل
-      // ۲۰۲۶-۰۵-۳۰ تا ۲۰۲۶-۰۶-۰۹ (بی‌درنگ پیش از from).
-      await createBooking({ cabinId: cabin.id, guestId, startDate: utcDate("2026-06-05"), endDate: utcDate("2026-06-07") });
+      await createBooking({
+        cabinId: cabin.id,
+        guestId,
+        startDate: utcDate("2026-06-05"),
+        endDate: utcDate("2026-06-07"),
+      });
 
       const snapshot = await snapshotOf(`${rangeQuery}&compare=prev-period`);
       expect(snapshot.compareRange.from).toBe("2026-05-30T00:00:00.000Z");
@@ -283,8 +334,20 @@ describe.skipIf(!isIntegrationDbAvailable())("dashboard.routes (integration)", (
       const cabin = await createCabin();
       const t = today();
       const guestId = bookingGuest.guestId!;
-      await createBooking({ cabinId: cabin.id, guestId, startDate: addDaysUtc(t, 5), endDate: addDaysUtc(t, 7), status: "confirmed" });
-      await createBooking({ cabinId: cabin.id, guestId, startDate: addDaysUtc(t, 200), endDate: addDaysUtc(t, 202), status: "confirmed" });
+      await createBooking({
+        cabinId: cabin.id,
+        guestId,
+        startDate: addDaysUtc(t, 5),
+        endDate: addDaysUtc(t, 7),
+        status: "confirmed",
+      });
+      await createBooking({
+        cabinId: cabin.id,
+        guestId,
+        startDate: addDaysUtc(t, 200),
+        endDate: addDaysUtc(t, 202),
+        status: "confirmed",
+      });
 
       const snapshot = await snapshotOf(rangeQuery);
       expect(snapshot.forwardBookings).toHaveLength(1);

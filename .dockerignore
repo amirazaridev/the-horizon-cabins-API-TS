@@ -10,7 +10,6 @@ logs
 .workbuddy-ai
 .agents
 
-# Never send local env files or secrets into the build context.
 .env
 .env.*
 src/generated
@@ -19,7 +18,6 @@ src/generated
 tests
 vitest*.ts
 eslint.config.ts
-PORTFOLIO_REVIEW.md
 README.md
 Dockerfile
 docker-compose.yml

@@ -31,7 +31,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
     await resetDatabase().catch(() => undefined);
   });
 
-  /** رزرو فردا تا پس‌فردا (همیشه در آینده نسبت به «امروز»). */
   function futureDates() {
     const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const startYmd = start.toISOString().slice(0, 10);
@@ -80,7 +79,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
       expect(res.status).toBe(201);
       expect(res.body.status).toBe("success");
       expect(res.body.data.booking).toMatchObject({ status: "pending", numNights: 2 });
-      // totalPrice باید در JSON عدد باشد (نه BigInt که 500 می‌دهد).
       expect(typeof res.body.data.booking.totalPrice).toBe("number");
     });
 
@@ -92,12 +90,9 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
         .send({ cabinId, startDate: startYmd, endDate: endYmd, numGuests: 2 });
 
       expect(res.status).toBe(201);
-      // نکته: پاسخ create رکورد خام بدون relation است، پس `guest` وجود ندارد.
-      // مهم این است که اگر guest برگردد، userId نداشته باشد (باگ E رعایت شده).
       if (res.body.data.booking.guest !== undefined) {
         expect(res.body.data.booking.guest).not.toHaveProperty("userId");
       }
-      // و در هیچ جای payload خام userId لو نرود.
       expect(JSON.stringify(res.body)).not.toContain('"userId"');
     });
 
@@ -138,7 +133,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
     it("should succeed over an expired pending booking that cron has not expired yet", async () => {
       const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
       const end = new Date(start.getTime() + 2 * 24 * 60 * 60 * 1000);
-      // pending منقضی‌شده روی همان تاریخ — نباید مانع شود.
       await createBooking({
         cabinId,
         guestId: otherGuest.guestId!,
@@ -160,7 +154,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
 
       expect(res.status).toBe(201);
 
-      // رزرو منقضی هم باید توسط همان تراکنش لغو شده باشد.
       const expired = await prisma.booking.findFirst({ where: { status: "cancelled" } });
       expect(expired?.cancellationReason).toBe("paymentExpired");
     });
@@ -239,22 +232,14 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
     });
 
     it("should NOT let a guest widen the scope with a guestId filter", async () => {
-      // ⚠️ یافته‌ی باگ: سرویس فیلترها را به‌صورت { ...filters, guestUserId: userId }
-      // می‌سازد، پس `guestId` ورودی با `guestUserId` AND می‌شود. نتیجه این است که
-      // مهمان با فرستادن یک guestId دلخواه، رزروهای خودش را هم «خالی» می‌بیند
-      // (نه اینکه رزرو دیگری را ببیند؛ پس نشت اطلاعاتی نیست، اما رفتار اشتباه است).
-      // تست زیر رفتار *فعلی* را مستند می‌کند تا اگر اصلاح شد، شکسته شود.
       const res = await request(app)
         .get(BOOKINGS_PATH)
         .query({ guestId: otherGuest.guestId })
         .set("Cookie", cookieFor(guest));
 
       expect(res.status).toBe(200);
-      // هیچ رزروی از مهمان دیگر برنمی‌گردد (امنیت حفظ شده).
       const returnedIds = res.body.data.bookings.map((b: { guestId: number }) => b.guestId);
       expect(returnedIds).not.toContain(otherGuest.guestId);
-      // BUG: انتظار درست این است که رزروهای خودِ مهمان برگردد (long=1)، ولی
-      // چون guestId با guestUserId AND می‌شود، نتیجه خالی است.
       expect(res.body.data.bookings).toHaveLength(0);
     });
 
@@ -558,12 +543,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
   // GET /bookings/cabin/:cabinId/booked-dates
   // ==================================================================
   describe("GET /bookings/cabin/:cabinId/booked-dates", () => {
-    /**
-     * این اندپوینت عمداً «عمومی» است (بدون احراز هویت): صفحه‌ی جزئیات کابین
-     * برای بازدیدکننده‌ی بدون ورود هم باید روزهای پرشده را غیرفعال کند، پس در
-     * `booking.route.ts` قبل از `router.use(protect)` ثبت شده است.
-     * تست قبلی انتظار ۴۰۱ داشت که با این طراحی ناسازگار بود.
-     */
     it("is public — returns the booked ranges without authentication", async () => {
       const start = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
       await createBooking({

@@ -16,20 +16,6 @@ export interface ValidatedStayRange extends StayRange {
   today: Date;
 }
 
-/**
- * اعتبارسنجی مشترک بازه‌ی اقامت — **تنها منبع** قواعد تاریخ رزرو.
- *
- * این تابع هم در `createBooking` و هم در endpoint «قیمت‌گذاری» استفاده می‌شود
- * تا کپی جداگانه‌ای از قواعد وجود نداشته باشد. مقادیر قابل‌تنظیم (افق رزرو و
- * طول اقامت) به‌صورت پارامتر `settings` تزریق می‌شوند تا تابع pure بماند.
- *
- * قواعد:
- *  - `startDate >= today` (Asia/Tehran)
- *  - `startDate <= today + maxAdvanceBookingDays`
- *  - `endDate > startDate`
- *  - `minBookingLength <= numNights <= maxBookingLength`
- *  - قاعده‌ی افق: `endDate <= today + maxAdvanceBookingDays`
- */
 export function validateStayRange(
   range: StayRange,
   settings: AppSettings,
@@ -61,7 +47,6 @@ export function validateStayRange(
     );
   }
 
-  //* قاعده‌ی افق روی endDate (آخرین شب = endDate - 1 → حداکثر today + MAX - 1).
   if (isAfter(range.endDate, addDaysUtc(today, settings.maxAdvanceBookingDays))) {
     throw new AppError(
       `End date cannot be more than ${settings.maxAdvanceBookingDays} days in the future`,

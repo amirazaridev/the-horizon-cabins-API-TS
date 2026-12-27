@@ -37,10 +37,7 @@ describe("dashboard-filter.util", () => {
     });
 
     it("should expand `unpaid` to its booking statuses", () => {
-      expect(resolveStatusFilter(undefined, ["unpaid"])).toEqual([
-        "pending",
-        "cancelled",
-      ]);
+      expect(resolveStatusFilter(undefined, ["unpaid"])).toEqual(["pending", "cancelled"]);
     });
 
     it("should de-duplicate when both payment statuses are requested", () => {
@@ -51,9 +48,7 @@ describe("dashboard-filter.util", () => {
     });
 
     it("should intersect the statuses filter with the payment filter", () => {
-      expect(resolveStatusFilter(["confirmed", "cancelled"], ["paid"])).toEqual([
-        "confirmed",
-      ]);
+      expect(resolveStatusFilter(["confirmed", "cancelled"], ["paid"])).toEqual(["confirmed"]);
     });
 
     it("should return an empty array when the intersection is empty", () => {

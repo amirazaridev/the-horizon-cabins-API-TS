@@ -1,18 +1,5 @@
 import { OTP_PURPOSE_LABELS, type OtpPurposeType } from "../constants/otp.constants.js";
 
-/**
- * قالب ایمیل کد تایید.
- *
- * ⚠️ چرا HTML به‌صورت رشته و نه فایل جدا؟
- * قالب کوچک و ثابت است؛ نگه‌داشتنش در کد، تایپ‌سیف و بدون I/O فایل
- * می‌ماند. اگر روزی چند قالب شد، به پوشه‌ی `templates/` منتقل می‌شود.
- *
- * اصول UX ایمیل OTP:
- *  - کد باید بزرگ و با فاصله‌ی حروف باشد تا راحت خوانده شود.
- *  - زبان و جهت متن باید با مخاطب هماهنگ باشد (fa + RTL).
- *  - نسخه‌ی متنی ساده (text) برای کلاینت‌های بدون HTML.
- */
-
 type BuildOtpEmailInput = {
   code: string;
   purpose: OtpPurposeType;

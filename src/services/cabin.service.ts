@@ -42,10 +42,6 @@ export async function getAllAmenities(): Promise<string[]> {
   return await cabinRepository.findAllAmenities();
 }
 
-/**
- * پیشنهادهای تخفیف لحظه‌آخری (تخفیف‌هایی که امروز/فردا منقضی می‌شوند).
- * `limit` از اعتبارسنجی مسیر می‌آید (پیش‌فرض ۵).
- */
 export async function getLastMinuteCabins(limit: number): Promise<LastMinuteCabin[]> {
   return cabinRepository.findLastMinuteCabins(limit);
 }

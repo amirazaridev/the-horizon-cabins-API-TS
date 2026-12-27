@@ -20,14 +20,8 @@ const signupBodySchema = z.object({
     .min(6, { message: "Password must be at least 6 characters" })
     .max(100, { message: "Password cannot exceed 100 characters" }),
 
-  /**
-   * ⚠️ توکن یک‌بارمصرف تایید ایمیل که از `POST /otp/verify` می‌آید.
-   * بدون آن ثبت‌نام رد می‌شود؛ این تنها راه اثبات این است که کاربر
-   * واقعاً به ایمیل دسترسی دارد.
-   */
   verificationToken: z.string().min(1, { message: "Email verification is required" }).trim(),
 });
-// نکته امنیتی: role عمداً اینجا نیست تا کاربر نتونه role خودش رو ست کنه (Mass Assignment)
 
 const loginBodySchema = z.object({
   email: z.string().email({ message: "Must be a valid email address" }).toLowerCase().trim(),

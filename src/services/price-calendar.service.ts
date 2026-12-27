@@ -18,7 +18,6 @@ export interface DateRange {
   to: Date;
 }
 
-//* پنجره‌ی تقویم قیمت: از امروز (به وقت تهران) تا آخرین روز افق.
 export function getCalendarWindow(now: Date = new Date()): DateRange {
   const today = todayInTimezone(TIMEZONE, now);
   return {
@@ -27,17 +26,12 @@ export function getCalendarWindow(now: Date = new Date()): DateRange {
   };
 }
 
-//* اشتراک دو بازه (شامل هر دو سر)؛ اگر تلاقی نداشته باشند null.
 function intersect(a: DateRange, b: DateRange): DateRange | null {
   const from = new Date(Math.max(a.from.getTime(), b.from.getTime()));
   const to = new Date(Math.min(a.to.getTime(), b.to.getTime()));
   return to.getTime() >= from.getTime() ? { from, to } : null;
 }
 
-/*
- * بازه‌ای از پنجره که با تغییر یک قاعده باید بازمحاسبه شود
- * (از روی قاعده‌ی قبلی و جدید). اگر چیزی متأثر نشود null.
- */
 export function resolveAffectedCalendarRange(
   before: PricingRule | null,
   after: PricingRule | null,
@@ -71,10 +65,6 @@ interface RebuildInputs {
   rules?: PricingRule[];
 }
 
-/**
- * ردیف‌های تقویم یک کابین را برای بازه‌ی مشخص با موتور می‌سازد (بدون نوشتن).
- * یک بار به‌ازای هر کابین لاگ می‌کند (نه هر شب).
- */
 async function buildCalendarRows(
   cabin: Cabin,
   cabinId: number,
@@ -108,15 +98,6 @@ async function buildCalendarRows(
   return rows;
 }
 
-/*
- * بازسازی تقویم یک کابین داخل **تراکنشِ فراخوان**.
- *
- * ⚠️ فقط `db` از نوع تراکنش پذیرفته می‌شود: delete و insert باید اتمیک باشند،
- * وگرنه خواننده‌ی هم‌زمان می‌تواند ردیف‌های ناقص ببیند یا درج دوم با P2002
- * (تضاد PK روی cabinId,date) بشکند.
- *
- * اول `lockCabinForUpdate` گرفته می‌شود تا rebuildهای هم‌زمانِ یک کابین سریال شوند.
- */
 export async function rebuildCabinPriceCalendar(
   db: PrismaTransactionClient,
   cabinId: number,
@@ -128,15 +109,13 @@ export async function rebuildCabinPriceCalendar(
   const effective = intersect(range ?? window, window);
   if (!effective) return 0;
 
-  //* قفل ردیف کابین: rebuildهای رقیب سریال می‌شوند.
   const locked = await priceRuleRepository.lockCabinForUpdate(cabinId, db);
   if (!locked) return 0;
 
   const cabin = preloaded.cabin ?? (await cabinRepository.findCabinById(cabinId, db));
   if (!cabin) return 0;
 
-  const rules =
-    preloaded.rules ?? (await priceRuleRepository.findActiveRulesForCabin(cabinId, db));
+  const rules = preloaded.rules ?? (await priceRuleRepository.findActiveRulesForCabin(cabinId, db));
 
   const rows = await buildCalendarRows(cabin, cabinId, rules, effective);
 
@@ -144,25 +123,16 @@ export async function rebuildCabinPriceCalendar(
   return calendarRepository.insertCabinDailyPrices(rows, db);
 }
 
-/*
- * نسخه‌ی مستقلِ rebuild: خودش یک تراکنش می‌سازد. هر فراخوانی که قبلاً `prisma`
- * را مستقیم می‌داد باید از این استفاده کند.
- */
 export async function rebuildCabinPriceCalendarStandalone(
   cabinId: number,
   range?: DateRange,
   now: Date = new Date(),
   preloaded: RebuildInputs = {},
 ): Promise<number> {
-  return prisma.$transaction((tx) =>
-    rebuildCabinPriceCalendar(tx, cabinId, range, now, preloaded),
-  );
+  return prisma.$transaction((tx) => rebuildCabinPriceCalendar(tx, cabinId, range, now, preloaded));
 }
 
-//* بازسازی تقویم همه‌ی کابین‌ها (کل پنجره). برای rebuild دستی و seed.
-export async function rebuildAllCabinPriceCalendars(
-  now: Date = new Date(),
-): Promise<number> {
+export async function rebuildAllCabinPriceCalendars(now: Date = new Date()): Promise<number> {
   const cabins = await prisma.cabin.findMany({ select: { id: true }, orderBy: { id: "asc" } });
   let total = 0;
   for (const cabin of cabins) {
@@ -177,13 +147,6 @@ interface MaintenanceResult {
   failedCabins: number;
 }
 
-/*
- * نگه‌داری روزانه: ردیف‌های گذشته حذف، و ردیف‌های ناقص پنجره برای هر کابین پر می‌شوند.
- * اجرای دوباره تغییری ایجاد نمی‌کند.
- *
- * ⚠️ قفل advisory در `price-calendar.job.ts` گرفته می‌شود (وقتی از جاب صدا زده
- * شود)؛ این تابع خودش قفل نمی‌گیرد تا داخل تراکنش قفل‌دار قابل استفاده بماند.
- */
 export async function runDailyPriceCalendarMaintenance(
   now: Date = new Date(),
   db: typeof prisma | PrismaTransactionClient = prisma,
@@ -202,8 +165,6 @@ export async function runDailyPriceCalendarMaintenance(
   let failedCabins = 0;
 
   for (const entry of incomplete) {
-    //* فاصله‌ی فقط-انتهایی/ابتدایی → فقط همان قسمت را می‌سازیم، نه کل پنجره.
-    //* در صورت hole یا خالی‌بودن، کل پنجره بازسازی می‌شود.
     const rebuildRange = resolveMaintenanceRange(entry, window);
     try {
       await rebuildCabinPriceCalendar(db, entry.cabinId, rebuildRange, now);
@@ -221,11 +182,6 @@ export async function runDailyPriceCalendarMaintenance(
   return { deleted, rebuiltCabins, failedCabins };
 }
 
-/**
- * بازه‌ی بازسازی برای یک کابینِ ناقص:
- * - بدون ردیف یا با hole → کل پنجره (باید کامل بازسازی شود).
- * - فقط فاصله‌ی انتهایی (count === max - from + 1) → از روز بعدِ max تا انتهای پنجره.
- */
 function resolveMaintenanceRange(
   entry: calendarRepository.IncompleteCabin,
   window: DateRange,
@@ -260,13 +216,6 @@ export interface PriceCalendarResult {
   days: PriceCalendarDay[];
 }
 
-/*
- * خواندن تقویم قیمت یک کابین از `CabinDailyPrice`.
- * بازه باید داخل پنجره باشد. اگر ردیف‌ها ناقص باشند، **هیچ چیزی نوشته نمی‌شود**؛
- * روزهای غایب در حافظه با همان موتور محاسبه و برگردانده می‌شوند تا پاسخ کامل
- * بماند اما GET باعث نوشتنِ هم‌زمانِ تقویم (و تضاد) نشود. نوشتن با cron یا
- * rebuild دستی انجام می‌شود.
- */
 export async function getCabinPriceCalendar(
   cabinId: number,
   range: { from?: Date; to?: Date } = {},
@@ -295,7 +244,6 @@ export async function getCabinPriceCalendar(
   const rows = await calendarRepository.findCabinDailyPrices(cabinId, from, to);
   const expectedDays = nightsBetween(from, to) + 1;
 
-  //* ردیف‌های ذخیره‌شده را بر اساس تاریخ ایندکس می‌کنیم.
   const byDate = new Map(rows.map((row) => [row.date.getTime(), row]));
 
   const storedMissing = byDate.size < expectedDays;
@@ -344,7 +292,6 @@ export async function getCabinPriceCalendar(
   return { cabinId, from, to, days };
 }
 
-//* rebuild دستی (owner): یک کابین مشخص یا همه‌ی کابین‌ها.
 export async function rebuildCalendar(
   cabinId?: number,
   now: Date = new Date(),

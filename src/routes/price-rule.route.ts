@@ -9,7 +9,6 @@ const router = Router();
 
 router.use(protect);
 
-//? owner only — bulk ساخت قاعده برای چند/همه‌ی کابین‌ها (atomic).
 router.post(
   "/bulk",
   restrictTo("owner"),

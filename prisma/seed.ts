@@ -33,7 +33,6 @@ async function main() {
   await seedCabins();
   await seedCabinCategories();
 
-
   const { owner: ownerId } = await seedUsers();
 
   const ruleCount = await seedPriceRules(ownerId);

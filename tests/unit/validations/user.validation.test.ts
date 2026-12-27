@@ -7,7 +7,6 @@ import {
   updateUserStatusSchema,
 } from "../../../src/validations/user.validation.js";
 
-/** استخراج پیام‌های خطا از نتیجه‌ی safeParse برای assert راحت‌تر. */
 function issues(result: { success: boolean; error?: { issues: unknown[] } }) {
   return result.success
     ? []

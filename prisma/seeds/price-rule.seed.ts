@@ -3,7 +3,6 @@ import { todayInTimezone } from "../../src/utils/date.util.js";
 import { TIMEZONE } from "../../src/constants/booking.constants.js";
 import { buildSamplePriceRules } from "./data/price-rule.js";
 
-
 export async function seedPriceRules(ownerId: number): Promise<number> {
   const today = todayInTimezone(TIMEZONE);
   const samples = buildSamplePriceRules(today);

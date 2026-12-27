@@ -4,13 +4,11 @@ import * as guestRepository from "../../../src/repositories/guest.repository.js"
 import { ErrorCode } from "../../../src/constants/errorCodes.js";
 import { HTTP_STATUS } from "../../../src/constants/httpStatus.js";
 
-// repositoryها mock می‌شوند؛ تست‌های unit نباید به دیتابیس بزنند.
 vi.mock("../../../src/repositories/guest.repository.js");
 vi.mock("../../../src/repositories/user.repository.js");
 
 const USER_ID = 1;
 
-/** کاربر جاری (نقش guest). */
 const USER = {
   id: USER_ID,
   email: "guest@test.local",
@@ -19,7 +17,6 @@ const USER = {
   password: "hashed",
 } as never;
 
-/** ردیف پروفایل مهمان. */
 const GUEST_ROW = {
   id: 10,
   userId: USER_ID,
@@ -40,9 +37,9 @@ describe("user.service — updateUserProfile", () => {
   it("should throw 403 when the caller has no guest profile", async () => {
     vi.mocked(guestRepository.findGuestByUserId).mockResolvedValue(null);
 
-    await expect(userService.updateUserProfile(USER, { fullName: "New Name" })).rejects.toMatchObject(
-      { statusCode: HTTP_STATUS.FORBIDDEN, code: ErrorCode.FORBIDDEN },
-    );
+    await expect(
+      userService.updateUserProfile(USER, { fullName: "New Name" }),
+    ).rejects.toMatchObject({ statusCode: HTTP_STATUS.FORBIDDEN, code: ErrorCode.FORBIDDEN });
     expect(guestRepository.updateGuestByUserId).not.toHaveBeenCalled();
   });
 

@@ -15,26 +15,8 @@ import * as mailService from "./mail.service.js";
 import logger from "../config/logger.js";
 import { OtpPurpose } from "../generated/prisma/enums.js";
 
-/**
- * سرویس کد تایید (OTP).
- *
- * این لایه همه‌ی تصمیم‌های دامنه را می‌گیرد و به هیچ صراط مستقیم با
- * Prisma یا SMTP حرف نمی‌زند؛ از ریپازیتوری و mail.service استفاده
- * می‌کند. کنترلر فقط ورودی/خروجی HTTP را می‌شناسد.
- *
- * ⚠️ اصول امنیتی رعایت‌شده (طبق NIST 800-63B):
- *  1. کد با CSPRNG تولید می‌شود (`crypto.randomInt`)، نه `Math.random`.
- *  2. کد فقط به‌صورت هش bcrypt ذخیره می‌شود.
- *  3. عمر کوتاه (پیش‌فرض ۲ دقیقه) و یک‌بارمصرف.
- *  4. سقف تلاش اشتباه؛ با رسیدن به سقف، کد باطل می‌شود.
- *  5. cooldown ارسال مجدد + سقف ارسال در بازه (محدودیت نرخ).
- *  6. در هر لحظه فقط یک کد معتبر (کدهای قبلی باطل می‌شوند).
- *  7. بعد از verify، یک توکن یک‌بارمصرف کوتاه‌عمر برای ثبت‌نام صادر می‌شود.
- */
-
 const APP_NAME = "The Horizon Cabins";
 
-/** نگاشت هدف دامنه به enum Prisma — مرز واحد، بدون تکرار در لایه‌ها. */
 const PURPOSE_MAP: Record<OtpPurposeType, OtpPurpose> = {
   signup: OtpPurpose.signup,
   passwordReset: OtpPurpose.passwordReset,
@@ -47,16 +29,10 @@ export type RequestOtpResult = {
 };
 
 export type VerifyOtpResult = {
-  /** توکن یک‌بارمصرف برای تکمیل ثبت‌نام در `signup`. */
   verificationToken: string;
-  /** عمر توکن به ثانیه — فرانت برای UX می‌تواند نشان دهد. */
   verificationTokenExpiresInSeconds: number;
 };
 
-/**
- * مقادیر زمانی سیاست OTP — برای پاسخ‌های عمومی که نباید افشا کنند
- * آیا ایمیلی ارسال شده یا نه (defense در برابر email enumeration).
- */
 export function getOtpTiming(): RequestOtpResult {
   return {
     expiresInSeconds: OTP_POLICY.ttlSeconds,
@@ -65,18 +41,8 @@ export function getOtpTiming(): RequestOtpResult {
 }
 
 /* ------------------------------------------------------------------ */
-/* ارسال کد                                                            */
 /* ------------------------------------------------------------------ */
 
-/**
- * صدور و ارسال کد جدید.
- *
- * ترتیب بررسی‌ها عمدی است:
- *  ۱. محدودیت نرخ بلندمدت (سقف ارسال در بازه) → جلوتر از همه، چون
- *     گران‌ترین سوءاستفاده (spam) را می‌بندد.
- *  ۲. cooldown کوتاه‌مدت → جلوگیری از کلیک پشت‌سرهم کاربر واقعی.
- *  ۳. صدور کد جدید و باطل‌کردن کدهای قبلی.
- */
 export async function requestOtp(
   email: string,
   purposeType: OtpPurposeType,
@@ -92,8 +58,6 @@ export async function requestOtp(
   const expiresAt = new Date(now.getTime() + OTP_POLICY.ttlSeconds * 1000);
   const codeHash = await hashCode(code);
 
-  // ⚠️ فقط در توسعه: چاپ کد تا توسعه‌دهنده بدون دسترسی به ایمیل واقعی
-  // بتواند جریان را تست کند. در production هرگز لاگ نمی‌شود.
   if (process.env.NODE_ENV !== "production") {
     logger.debug(`[OTP:dev] کد تایید برای ${email}: ${code}`);
   }
@@ -121,8 +85,6 @@ export async function requestOtp(
       text,
     });
   } catch (error) {
-    // اگر ایمیل نرفت، کد نباید «در انتظار» بماند؛ وگرنه کاربر بی‌کد گیر
-    // می‌کند و فضای محدودیت نرخ هم بی‌دلیل مصرف می‌شود.
     await otpRepository.revokeVerificationCode(record.id);
     logger.warn("OTP email failed; code revoked", { email, purpose: purposeType });
     throw error;
@@ -135,17 +97,8 @@ export async function requestOtp(
 }
 
 /* ------------------------------------------------------------------ */
-/* بررسی کد                                                            */
 /* ------------------------------------------------------------------ */
 
-/**
- * بررسی کد واردشده و صدور توکن تایید.
- *
- * خطاها تفکیک شده‌اند تا هم UX بهتر باشد و هم شمارش تلاش درست بماند:
- *  - کد منقضی → خطای expiry، **بدون** مصرف تلاش (طبق best practice).
- *  - کد نادرست → یک تلاش کم می‌شود؛ اگر به سقف رسید کد باطل می‌شود.
- *  - کد درست → مصرف و صدور توکن در یک عملیات.
- */
 export async function verifyOtp(
   email: string,
   purposeType: OtpPurposeType,
@@ -157,8 +110,6 @@ export async function verifyOtp(
   const record = await otpRepository.findActiveVerificationCode(email, purpose, now);
 
   if (!record) {
-    // یا کدی صادر نشده، یا منقضی شده. برای امنیت پیام یکسان می‌دهیم
-    // و از کاربر می‌خواهیم کد جدید بگیرد.
     await markExpiredIfNeeded(email, purpose, now);
     throw new AppError(
       "The verification code has expired or does not exist. Please request a new one.",
@@ -183,7 +134,6 @@ export async function verifyOtp(
     );
   }
 
-  // ✅ کد درست — مصرف و صدور توکن یک‌بارمصرف.
   const verificationToken = generateVerificationToken();
   const verificationTokenHash = hashToken(verificationToken);
   const verificationExpiresAt = new Date(
@@ -203,18 +153,8 @@ export async function verifyOtp(
 }
 
 /* ------------------------------------------------------------------ */
-/* مصرف توکن تایید (برای زنجیره‌ی signup)                                */
 /* ------------------------------------------------------------------ */
 
-/**
- * اعتبارسنجی توکن تایید صادرشده در `verifyOtp`.
- *
- * در `auth.service.signup` قبل از ساخت حساب صدا زده می‌شود. اگر توکن
- * معتبر نباشد، ثبت‌نام رد می‌شود ⇒ هیچ‌کس نمی‌تواند با دور زدن مرحله‌ی
- * تایید ایمیل، حساب بسازد.
- *
- * @returns شناسه‌ی رکورد کد — تا پس از ساخت حساب بتوانیم توکن را بسوزانیم.
- */
 export async function consumeVerificationToken(
   email: string,
   purposeType: OtpPurposeType,
@@ -237,16 +177,13 @@ export async function consumeVerificationToken(
   return { recordId: record.id };
 }
 
-/** ابطال توکن تایید بعد از استفاده — توکن یک‌بارمصرف است. */
 export async function invalidateVerificationToken(recordId: number): Promise<void> {
   await otpRepository.revokeVerificationToken(recordId);
 }
 
 /* ------------------------------------------------------------------ */
-/* کمکی‌های داخلی                                                      */
 /* ------------------------------------------------------------------ */
 
-/** محدودیت نرخ ارسال: سقف در بازه + cooldown بین دو ارسال. */
 async function enforceSendRateLimit(email: string, purpose: OtpPurpose, now: Date): Promise<void> {
   const windowStart = new Date(now.getTime() - OTP_POLICY.rateLimitWindowHours * 60 * 60 * 1000);
 
@@ -279,10 +216,6 @@ async function enforceSendRateLimit(email: string, purpose: OtpPurpose, now: Dat
   }
 }
 
-/**
- * اگر کد pending قدیمی منقضی شده، وضعیتش را به expired تغییر می‌دهد.
- * صرفاً برای پاکیزگی داده؛ رفتار کاربر را عوض نمی‌کند.
- */
 async function markExpiredIfNeeded(email: string, purpose: OtpPurpose, now: Date): Promise<void> {
   const latest = await otpRepository.findLatestVerificationCode(email, purpose);
   if (latest && latest.status === "pending" && latest.expiresAt <= now) {
@@ -290,7 +223,6 @@ async function markExpiredIfNeeded(email: string, purpose: OtpPurpose, now: Date
   }
 }
 
-/** برای جاب پاک‌سازی: جمع‌آوری کدهای قدیمی. */
 export async function cleanupExpiredOtpRecords(): Promise<number> {
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
   return otpRepository.deleteExpiredVerificationCodes(cutoff);

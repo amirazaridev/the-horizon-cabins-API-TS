@@ -1,14 +1,7 @@
 import { City } from "../../../src/generated/prisma/client.js";
 
-/**
- * Iranian cities grouped by region.
- * `regionId` maps to `prisma/seeds/data/region.ts`:
- *   1 = شمال | 2 = شمال شرقی | 3 = شمال غربی | 4 = مرکزی
- *   5 = غرب | 6 = شرق       | 7 = جنوب      | 8 = جنوب شرقی
- */
 export const cities: Omit<City, "imageUrl">[] = [
   // -------------------------------------
-  // شمال (north) — Caspian coast
   // -------------------------------------
   {
     id: 1,
@@ -110,7 +103,6 @@ export const cities: Omit<City, "imageUrl">[] = [
   },
 
   // -------------------------------------
-  // شمال شرقی (northeast) — Khorasan & eastern Alborz
   // -------------------------------------
   {
     id: 15,
@@ -142,7 +134,6 @@ export const cities: Omit<City, "imageUrl">[] = [
   },
 
   // -------------------------------------
-  // شمال غربی (northwest) — Azerbaijan, Ardabil, Zanjan
   // -------------------------------------
   {
     id: 19,
@@ -188,7 +179,6 @@ export const cities: Omit<City, "imageUrl">[] = [
   },
 
   // -------------------------------------
-  // مرکزی (central) — Tehran, Isfahan, Yazd, Qom
   // -------------------------------------
   {
     id: 25,
@@ -241,7 +231,6 @@ export const cities: Omit<City, "imageUrl">[] = [
   },
 
   // -------------------------------------
-  // غرب (west) — Kermanshah, Kurdistan, Hamadan, Lorestan, Ilam
   // -------------------------------------
   {
     id: 32,
@@ -280,7 +269,6 @@ export const cities: Omit<City, "imageUrl">[] = [
   },
 
   // -------------------------------------
-  // شرق (east) — South Khorasan & Semnan
   // -------------------------------------
   {
     id: 37,
@@ -312,7 +300,6 @@ export const cities: Omit<City, "imageUrl">[] = [
   },
 
   // -------------------------------------
-  // جنوب (south) — Persian Gulf coast & islands
   // -------------------------------------
   {
     id: 41,
@@ -358,7 +345,6 @@ export const cities: Omit<City, "imageUrl">[] = [
   },
 
   // -------------------------------------
-  // جنوب شرقی (southeast) — Sistan & Baluchestan, Kerman
   // -------------------------------------
   {
     id: 47,

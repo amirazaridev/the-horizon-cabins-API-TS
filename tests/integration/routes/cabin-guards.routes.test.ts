@@ -61,8 +61,6 @@ describe.skipIf(!isIntegrationDbAvailable())("cabin write guards (integration)",
       expect(res.status).toBe(403);
     });
 
-    //* مجوز عبور کرده است؛ شکست ۴۰۰ فقط از قاعده‌ی «حداقل یک تصویر» می‌آید
-    //* (منبع: uploadCabinImages) و به P7 ربطی ندارد.
     it("lets an admin past the auth guard (image rule still applies)", async () => {
       const res = await request(app)
         .post(CABINS_PATH)

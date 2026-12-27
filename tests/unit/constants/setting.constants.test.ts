@@ -13,9 +13,9 @@ import {
 
 describe("setting.constants", () => {
   it("keeps the worst-case stay total within int4", () => {
-    expect(DEFAULT_SETTINGS.maxBookingLength * DEFAULT_SETTINGS.maxNightlyPrice).toBeLessThanOrEqual(
-      INT4_MAX,
-    );
+    expect(
+      DEFAULT_SETTINGS.maxBookingLength * DEFAULT_SETTINGS.maxNightlyPrice,
+    ).toBeLessThanOrEqual(INT4_MAX);
   });
 
   it("derives maxRegularPrice so the maximum surcharge still fits maxNightlyPrice", () => {

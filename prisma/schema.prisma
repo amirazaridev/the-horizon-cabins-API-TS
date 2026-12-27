@@ -32,9 +32,9 @@ enum Gender {
 }
 
 enum BookingStatus {
-  pending     // تازه ساخته شده، منتظر پرداخته
-  confirmed   // پرداخت انجام شده
-  cancelled   // یا timeout خورده یا خود کاربر/ادمین لغو کرده
+  pending
+  confirmed
+  cancelled
   checkedIn   @map("checked_in")
   checkedOut  @map("checked_out")
 
@@ -49,7 +49,6 @@ enum CancellationReason {
   @@map("cancellation_reason")
 }
 
-/// نوع قاعده‌ی قیمت‌گذاری: تخفیف یا افزایش قیمت.
 enum PriceRuleType {
   discount
   surcharge
@@ -57,7 +56,6 @@ enum PriceRuleType {
   @@map("price_rule_type")
 }
 
-/// شکل قاعده: بازه‌ی تاریخی (startDate..endDate) یا روزهای هفته (ISO 1..7).
 enum PriceRuleKind {
   dateRange @map("date_range")
   weekday
@@ -65,7 +63,6 @@ enum PriceRuleKind {
   @@map("price_rule_kind")
 }
 
-/// عملیاتی که روی یک قاعده ثبت می‌شود (history مستقل از حذف قاعده).
 enum PriceRuleAuditAction {
   created
   updated
@@ -76,20 +73,19 @@ enum PriceRuleAuditAction {
   @@map("price_rule_audit_action")
 }
 
-/// هدفی که یک کد تایید برای آن صادر شده است.
 enum OtpPurpose {
-  signup // تایید ایمیل هنگام ساخت حساب
-  passwordReset // بازیابی رمز عبور
-  login // ورود دو مرحله‌ای
+  signup
+  passwordReset
+  login
 
   @@map("otp_purpose")
 }
 
 enum OtpStatus {
-  pending   // صادر شده، منتظر مصرف
-  consumed  // با موفقیت استفاده شده (یک‌بارمصرف)
-  expired   // منقضی شده
-  revoked   // باطل شده (مثلاً با درخواست کد جدید یا تلاش بیش از حد)
+  pending
+  consumed
+  expired
+  revoked
 
   @@map("otp_status")
 }
@@ -157,7 +153,6 @@ model Region {
 model City {
   id        Int      @id @default(autoincrement())
   name      String   @unique @db.VarChar(100)
-  /** تصویر شاخص شهر — برای سکشن «مقاصد محبوب» صفحه‌ی لندینگ. */
   imageUrl  String?  @map("image_url") @db.VarChar(500)
 
   regionId  Int      @map("region_id")
@@ -266,13 +261,6 @@ model Booking {
   @@map("bookings")
 }
 
-/// تنظیمات سراسری برنامه (تک‌ردیفی، id=1).
-///
-/// **تنها منبع حقیقت** برای سقف‌های قابل‌تنظیمِ booking و pricing. مقادیر توسط
-/// owner از طریق `PATCH /settings` تغییر می‌کنند و بلافاصله در runtime اثر می‌گذارند.
-///
-/// ستون‌ها عمداً `@default` ندارند: ردیف اولیه با مقادیر صریح (`DEFAULT_SETTINGS`)
-/// ساخته می‌شود تا پیش‌فرض‌ها فقط یک منبع داشته باشند.
 model Setting {
   id Int @id @default(autoincrement())
 
@@ -301,38 +289,29 @@ model Setting {
   @@map("settings")
 }
 
-/// کد تایید یک‌بارمصرف (OTP).
 model VerificationCode {
   id Int @id @default(autoincrement())
 
-  /// ایمیل مقصد
   email   String     @db.VarChar(254)
   purpose OtpPurpose
 
-  /// هش bcrypt- کد خام هرگز ذخیره نمی‌شود.
   codeHash String @map("code_hash") @db.VarChar(255)
 
   status OtpStatus @default(pending)
 
-  /// تعداد تلاش‌های اشتباه تا این لحظه.
   attempts    Int @default(0)
-  /// سقف تلاش مجاز — در زمان صدور snapshot می‌شود تا تغییر تنظیمات
-  /// بعداً اعتبار ردیف‌های در جریان را عوض نکند.
   maxAttempts Int @map("max_attempts")
 
   expiresAt  DateTime  @map("expires_at")
   consumedAt DateTime? @map("consumed_at")
 
-  /// هش توکن یک‌بارمصرف تایید ایمیل (فقط بعد از verify موفق پر می‌شود).
   verificationTokenHash String?   @unique @map("verification_token_hash") @db.VarChar(255)
-  /// انقضای توکن تایید — کوتاه‌تر از عمر نشست، فقط برای تکمیل ثبت‌نام.
   verificationExpiresAt DateTime? @map("verification_expires_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([email, purpose, status])
-  /// برای پاک‌سازی دوره‌ای ردیف‌های منقضی.
   @@index([expiresAt])
   @@map("verification_codes")
 }
@@ -341,10 +320,6 @@ model VerificationCode {
 // DYNAMIC PRICING
 // ================================
 
-/// قاعده‌ی قیمت‌گذاری یک کابین.
-///
-/// - `dateRange`: بازه‌ی تاریخ شامل هر دو سر (startDate..endDate).
-/// - `weekday`: روزهای هفته‌ی ISO (۱=دوشنبه … ۷=یکشنبه).
 model PriceRule {
   id Int @id @default(autoincrement())
 
@@ -394,7 +369,6 @@ model PriceRuleAudit {
   @@map("price_rule_audits")
 }
 
-/// read-model تقویم قیمت برای لیست/فیلتر/مرتب‌سازی کابین‌ها.
 model CabinDailyPrice {
   cabinId Int   @map("cabin_id")
   cabin   Cabin @relation(fields: [cabinId], references: [id], onDelete: Cascade, onUpdate: Cascade)
@@ -412,7 +386,6 @@ model CabinDailyPrice {
   @@map("cabin_daily_prices")
 }
 
-/// اسنپ‌شات تغییرناپذیر قیمت هر شب یک رزرو (منبع حقیقت برای نمایش/تاریخ).
 model BookingNight {
   bookingId Int     @map("booking_id")
   booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade, onUpdate: Cascade)
@@ -423,7 +396,6 @@ model BookingNight {
   surchargePercent Int      @map("surcharge_percent")
   finalPrice       Int      @map("final_price")
 
-  /// آرایه‌ای از {id, type, kind, percent, label}.
   appliedRules Json @map("applied_rules")
 
   @@id([bookingId, date])

@@ -1,14 +1,6 @@
 import { z } from "zod";
 import { OTP_POLICY, OTP_PURPOSES } from "../constants/otp.constants.js";
 
-/**
- * اسکیماهای اعتبارسنجی OTP.
- *
- * ⚠️ طول کد از `OTP_POLICY.length` می‌آید (که خودش از env می‌خواند)؛
- * پس اگر تعداد ارقام عوض شد، اعتبارسنجی هم خودکار هم‌راستا می‌شود و
- * عدد جادویی تکرار نمی‌شود.
- */
-
 const emailField = z
   .string()
   .email({ message: "Must be a valid email address" })

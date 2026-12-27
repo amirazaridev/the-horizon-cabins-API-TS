@@ -9,7 +9,6 @@ import { currentSettings, resetSettingsCache } from "../../../src/cache/setting.
 import { DEFAULT_SETTINGS } from "../../../src/constants/setting.constants.js";
 import { HTTP_STATUS } from "../../../src/constants/httpStatus.js";
 
-// بازسازی تقویم mock می‌شود تا بتوان شکست آن را شبیه‌سازی کرد؛ بقیه‌ی سرویس واقعی است.
 vi.mock("../../../src/services/price-calendar.service.js");
 
 const ctx = useIntegrationDb();
@@ -43,7 +42,6 @@ describe.skipIf(!isIntegrationDbAvailable())("setting.service (integration)", ()
   it("keeps other DB columns even when the in-memory cache is stale", async () => {
     await settingService.updateSettings({ maxGuests: 8 });
 
-    // شبیه‌سازی کش کهنه (نمونه‌ی دیگر سرور / ریست‌شده): نباید مقدار DB را بازنویسی کند.
     resetSettingsCache();
 
     await settingService.updateSettings({ maxBookingLength: 20 });
@@ -97,7 +95,6 @@ describe.skipIf(!isIntegrationDbAvailable())("setting.service (integration)", ()
       details: { offenders: { cabinsOutsidePriceRange: 1 } },
     });
 
-    // گارد داخل تراکنش throw می‌کند → هیچ نوشتنی commit نمی‌شود.
     expect(await prisma.setting.count()).toBe(0);
   });
 

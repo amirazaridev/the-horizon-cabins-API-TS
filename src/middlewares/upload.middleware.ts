@@ -12,7 +12,7 @@ import { ErrorCode } from "../constants/errorCodes.js";
 import { HTTP_STATUS } from "../constants/httpStatus.js";
 
 const upload = multer({
-  storage: multer.memoryStorage(), // buffer مستقیم به Supabase می‌ره
+  storage: multer.memoryStorage(),
   limits: {
     fileSize: MAX_FILE_SIZE,
     files: MAX_IMAGES,
@@ -31,6 +31,5 @@ const upload = multer({
   },
 });
 
-// نام فیلد از منبع واحد حقیقت میاد — دیگه احتمال ناهماهنگی با فرمت صفره
 export const uploadCabinImages = (req: Request, res: Response, next: NextFunction) =>
   upload.array(IMAGE_FIELD_NAME, MAX_IMAGES)(req, res, next);

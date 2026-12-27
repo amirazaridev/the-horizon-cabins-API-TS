@@ -7,16 +7,7 @@ import type {
   PriceRuleKind,
 } from "../../src/generated/prisma/enums.js";
 
-/**
- * factoryها برای ساخت داده‌ی تست.
- *
- * همه‌ی factoryها override می‌پذیرند تا هر تست فقط چیزهایی را که به آن‌ها
- * اهمیت می‌دهد مطرح کند، و مقادیر پیش‌فرض معتبر داشته باشد. هیچ تستی نباید
- * ردیف را «دستی با کپی» بسازد.
- */
-
 let sequence = 0;
-/** شمارنده‌ی یکتا برای پرهیز از تکراری‌شدن فیلدهای unique (email، name، slug). */
 function nextId(): number {
   sequence += 1;
   return sequence;
@@ -29,7 +20,6 @@ export interface CreateUserOptions {
   email?: string;
   active?: boolean;
   password?: string;
-  /** اگر true باشد، پروفایل Guest هم ساخته می‌شود (پیش‌فرض برای guest). */
   withGuest?: boolean;
   fullName?: string;
 }
@@ -41,19 +31,12 @@ export interface CreatedUser {
   guestId: number | null;
 }
 
-/**
- * ساخت کاربر (و در صورت نیاز پروفایل مهمان).
- * - پیش‌فرض: برای نقش guest، پروفایل Guest هم ساخته می‌شود.
- * - برای admin/owner پیش‌فرض بدون Guest است.
- */
 export async function createUser(options: CreateUserOptions = {}): Promise<CreatedUser> {
   const id = nextId();
   const role: UserRole = options.role ?? "guest";
   const email = options.email ?? `user${id}@test.local`;
   const withGuest = options.withGuest ?? role === "guest";
 
-  // از repository استفاده نمی‌کنیم تا password هش‌شدن را از دست ندهیم؛
-  // prisma extension در config/database روی create کاربر هش می‌کند.
   const user = await prisma.user.create({
     data: {
       email,
@@ -89,7 +72,6 @@ export interface CreatedCabin {
   cityId: number;
 }
 
-/** ساخت Region → City → Cabin به‌صورت خودکار (Cabin به city نیاز دارد). */
 export async function createCabin(options: CreateCabinOptions = {}): Promise<CreatedCabin> {
   const id = nextId();
   const cityId = options.cityId ?? (await createCity()).id;
@@ -153,7 +135,6 @@ export interface CreateBookingOptions {
   observations?: string | null;
 }
 
-/** ساخت مستقیم رزرو در دیتابیس (برای تست‌های repository و route). */
 export async function createBooking(options: CreateBookingOptions) {
   const startDate = options.startDate ?? utcDate("2030-06-01");
   const endDate = options.endDate ?? utcDate("2030-06-03");
@@ -181,14 +162,12 @@ export async function createBooking(options: CreateBookingOptions) {
   });
 }
 
-/** ساخت Date به‌صورت نیمه‌شب UTC از رشته‌ی YYYY-MM-DD. */
 export function utcDate(ymd: string): Date {
   return new Date(`${ymd}T00:00:00.000Z`);
 }
 
 export interface CreatePriceRuleOptions {
   cabinId: number;
-  /** شناسه‌ی کاربری که قاعده به او نسبت داده می‌شود (createdBy/updatedBy). */
   actorId: number;
   type?: PriceRuleType;
   kind?: PriceRuleKind;
@@ -200,13 +179,10 @@ export interface CreatePriceRuleOptions {
   isActive?: boolean;
 }
 
-/** ساخت قاعده‌ی قیمت‌گذاری برای تست‌های repository/service. */
 export async function createPriceRule(options: CreatePriceRuleOptions) {
   const id = nextId();
   const kind: PriceRuleKind = options.kind ?? "dateRange";
 
-  // پیش‌فرض‌ها باید CHECK دیتابیس را برآورده کنند: dateRange نیازمند هر دو تاریخ،
-  // و weekday نیازمند لیست غیرخالی است.
   const startDate =
     options.startDate !== undefined
       ? options.startDate
@@ -247,7 +223,6 @@ export interface CreateCabinDailyPriceOptions {
   finalPrice?: number;
 }
 
-/** درج مستقیم یک ردیف تقویم قیمت (برای تست‌های listing/calendar). */
 export async function createCabinDailyPrice(options: CreateCabinDailyPriceOptions) {
   return prisma.cabinDailyPrice.create({
     data: {

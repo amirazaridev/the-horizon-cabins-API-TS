@@ -7,16 +7,6 @@ import { INT4_MAX } from "../constants/setting.constants.js";
 import { deriveMaxRegularPrice } from "../utils/price-limits.util.js";
 import type { SettingsColumns } from "../types/setting.types.js";
 
-/**
- * اعتبارسنجی بدنه‌ی `PATCH /settings`.
- *
- * فقط **شکل** هر فیلد (عدد صحیح و کرانِ مطلق) اینجا بررسی می‌شود؛ سازگاری
- * بین‌فیلدی روی مقدار merge‌شده در سرویس انجام می‌گیرد (چون PATCH جزئی است و
- * مقدار فعلی ردیف هم در تصمیم دخیل است).
- *
- * سقف‌ها طوری انتخاب شده‌اند که هیچ مقداری ستون‌های int4 را سرریز نکند و
- * دامنه‌ی معنادار حفظ شود (مثلاً افق رزرو ≤ ۳۶۵ روز، مهلت پرداخت ≤ ۷ روز).
- */
 const BOUNDS = {
   minBookingLength: { min: 1, max: 365 },
   maxBookingLength: { min: 1, max: 365 },
@@ -35,7 +25,6 @@ const BOUNDS = {
   priceRuleMaxFutureDays: { min: 1, max: 3650 },
 } as const;
 
-/** عدد صحیح در بازه‌ی مجاز؛ پیام خطا برای هر نوع نقض جداست. */
 function intSchema(field: keyof typeof BOUNDS) {
   const { min, max } = BOUNDS[field];
   return z.preprocess(
@@ -71,7 +60,6 @@ export const updateSettingsFields = z
   })
   .strict();
 
-/** اسکیمای نهایی بدنه — علاوه بر فیلدها، خالی‌نبودن را هم الزام می‌کند. */
 export const updateSettingsBodySchema = updateSettingsFields.refine(
   (body) => Object.keys(body).length > 0,
   { message: "At least one field must be provided" },
@@ -81,19 +69,12 @@ export const updateSettingsSchema = {
   body: updateSettingsBodySchema,
 };
 
-/** ورودی `PATCH /settings` — از روی اسکیمای Zod مشتق می‌شود (بدون نسخه‌ی دست‌نویس). */
 export type UpdateSettingsInput = z.infer<typeof updateSettingsBodySchema>;
 
 function invalid(message: string): AppError {
   return new AppError(message, HTTP_STATUS.BAD_REQUEST, ErrorCode.SETTINGS_INVALID);
 }
 
-/**
- * سازگاری بین‌فیلدی روی ردیفِ **merge‌شده** (نه فقط فیلدهای ارسالی)، چون PATCH
- * جزئی است و مقدار فعلی ردیف هم در تصمیم دخیل است.
- *
- * توابع pure و بدون I/O؛ در تست‌های unit مستقیم قابل فراخوانی است.
- */
 export function assertConsistent(settings: SettingsColumns): void {
   if (settings.maxBookingLength < settings.minBookingLength) {
     throw invalid("maxBookingLength must be greater than or equal to minBookingLength");
@@ -123,7 +104,6 @@ export function assertConsistent(settings: SettingsColumns): void {
     );
   }
 
-  //* بزرگ‌ترین مقدار ذخیره‌شده = Booking.totalPrice (جمع قیمت شب‌ها). ستون int4 است.
   if (settings.maxBookingLength * settings.maxNightlyPrice > INT4_MAX) {
     throw invalid(
       `maxBookingLength (${settings.maxBookingLength}) × maxNightlyPrice ` +

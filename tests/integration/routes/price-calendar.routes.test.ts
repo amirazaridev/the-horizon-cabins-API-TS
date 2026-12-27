@@ -145,10 +145,7 @@ describe.skipIf(!isIntegrationDbAvailable())("price-calendar.routes (integration
     it("rebuilds all cabins when cabinId is omitted", async () => {
       await createCabin({ regularPrice: 2_000_000 });
 
-      const res = await request(app)
-        .post(REBUILD_PATH)
-        .set("Cookie", cookieFor(owner))
-        .send({});
+      const res = await request(app).post(REBUILD_PATH).set("Cookie", cookieFor(owner)).send({});
 
       expect(res.status).toBe(200);
       expect(res.body.data.cabinsRebuilt).toBe(2);

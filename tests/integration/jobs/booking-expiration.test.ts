@@ -7,10 +7,6 @@ import { prisma } from "../../../src/config/database.js";
 
 useIntegrationDb();
 
-/**
- * تست handler انقضای رزرو (همان تابعی که cron هر دقیقه صدا می‌زند).
- * خود cron زمان‌بندی نمی‌شود؛ فقط منطق انقضا تست می‌شود.
- */
 describe.skipIf(!isIntegrationDbAvailable())("booking-expiration (integration)", () => {
   let cabinId: number;
   let guestId: number;
@@ -26,7 +22,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking-expiration (integration)",
   });
 
   it("should cancel expired pending bookings and leave other statuses untouched", async () => {
-    // بازه‌های زمانی متمایز تا exclusion constraint فعال نشود.
     await createBooking({
       cabinId,
       guestId,

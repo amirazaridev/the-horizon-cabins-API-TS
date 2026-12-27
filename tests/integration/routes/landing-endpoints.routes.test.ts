@@ -13,11 +13,7 @@ import {
 } from "../../helpers/factories.js";
 import { getTestApp, API_BASE } from "../../helpers/app.js";
 import { prisma } from "../../../src/config/database.js";
-import {
-  addDaysUtc,
-  endOfTehranDayUtc,
-  todayInTimezone,
-} from "../../../src/utils/date.util.js";
+import { addDaysUtc, endOfTehranDayUtc, todayInTimezone } from "../../../src/utils/date.util.js";
 import { TIMEZONE } from "../../../src/constants/booking.constants.js";
 
 const ctx = useIntegrationDb();
@@ -30,13 +26,8 @@ const CABINS_PATH = `${API_BASE}/cabins`;
 type CityRow = { id: number; cabinsCount: number; bookingsCount: number };
 type CabinRow = { id: number };
 
-/**
- * بازه‌ی غیرهم‌پوشان برای رزروها — دیتابیس محدودیت exclusion روی رزروهای
- * هم‌پوشان یک کابین دارد، پس هر رزرو بازه‌ی مخصوص خودش را می‌گیرد.
- */
 function range(index: number) {
-  const day = (offset: number) =>
-    utcDate(`2030-06-${String(offset).padStart(2, "0")}`);
+  const day = (offset: number) => utcDate(`2030-06-${String(offset).padStart(2, "0")}`);
   return { startDate: day(1 + index * 7), endDate: day(3 + index * 7) };
 }
 
@@ -181,12 +172,14 @@ describe.skipIf(!isIntegrationDbAvailable())("landing endpoints (integration)", 
       const res = await request(app).get(`${API_BASE}/cabins/last-minute`);
       expect(res.status).toBe(200);
 
-      const cabins = res.body.data.cabins as Array<CabinRow & {
-        finalPrice: number;
-        originalPrice: number;
-        discountPercent: number;
-        expiresAt: string;
-      }>;
+      const cabins = res.body.data.cabins as Array<
+        CabinRow & {
+          finalPrice: number;
+          originalPrice: number;
+          discountPercent: number;
+          expiresAt: string;
+        }
+      >;
       const ids = cabins.map((c) => c.id);
       expect(ids).toContain(cabinA.id);
       expect(ids).not.toContain(cabinB.id);

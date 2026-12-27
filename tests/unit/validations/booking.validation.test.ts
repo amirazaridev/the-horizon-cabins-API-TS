@@ -11,7 +11,6 @@ import { currentSettings } from "../../../src/cache/setting.store.js";
 
 const DAY_MS = 86_400_000;
 
-/** استخراج پیام‌های خطا از نتیجه‌ی safeParse برای assert راحت‌تر. */
 function issues(result: { success: boolean; error?: { issues: unknown[] } }) {
   return result.success
     ? []

@@ -29,7 +29,6 @@ function rule(partial: Partial<PricingRule> & { id: number }): PricingRule {
   };
 }
 
-//* پنجره‌ی ثابت برای تست‌ها (بدون وابستگی به ساعت اجرا).
 const WINDOW = { from: d("2026-06-01"), to: d("2026-06-30") };
 
 describe("resolveAffectedCalendarRange", () => {
@@ -45,7 +44,6 @@ describe("resolveAffectedCalendarRange", () => {
   });
 
   it("clips a dateRange rule to the intersection with the window", () => {
-    // قاعده از میانه‌ی ماه شروع و کمی بعد از پنجره تمام می‌شود.
     const range = rule({ id: 1, startDate: d("2026-06-10"), endDate: d("2026-07-15") });
     const result = resolveAffectedCalendarRange(null, range, WINDOW);
 
@@ -58,7 +56,6 @@ describe("resolveAffectedCalendarRange", () => {
     const after = rule({ id: 1, startDate: d("2026-06-20"), endDate: d("2026-06-25") });
     const result = resolveAffectedCalendarRange(before, after, WINDOW);
 
-    // اتحاد دو بازه: از کوچک‌ترین شروع تا بزرگ‌ترین پایان.
     expect(ymd(result!.from)).toBe("2026-06-02");
     expect(ymd(result!.to)).toBe("2026-06-25");
   });

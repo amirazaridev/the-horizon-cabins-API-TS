@@ -82,7 +82,6 @@ export async function countCabinsForCity(cityId: number): Promise<number> {
 // Popular cities (landing)
 // -------------------------------------
 
-/** ردیف خام کوئری شهرهای پرطرفدار (نام ستون‌ها با کوتیشن حفظ می‌شوند). */
 interface PopularCityRow {
   id: number;
   name: string;
@@ -95,14 +94,6 @@ interface PopularCityRow {
   bookingsCount: number;
 }
 
-/**
- * شهرهای پرطرفدار برای سکشن لندینگ.
- *
- * مرتب‌سازی بر اساس بیشترین تعداد رزرو (`confirmed`/`checked_in`/`checked_out`).
- * شهرهای بدون رزرو حذف نمی‌شوند (سورت است، نه فیلتر) و در انتهای لیست می‌آیند.
- * `cabinsCount` برای متن کارت («N اقامتگاه») جداگانه شمرده می‌شود تا JOIN
- * رزروها آن را چند برابر نکند.
- */
 export async function findPopularCities(limit: number): Promise<PopularCity[]> {
   const rows = await prisma.$queryRaw<PopularCityRow[]>(Prisma.sql`
     SELECT

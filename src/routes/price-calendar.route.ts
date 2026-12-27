@@ -8,7 +8,6 @@ const router = Router();
 
 router.use(protect);
 
-//? owner only — rebuild دستی تقویم قیمت (یک کابین یا همه).
 router.post(
   "/rebuild",
   restrictTo("owner"),

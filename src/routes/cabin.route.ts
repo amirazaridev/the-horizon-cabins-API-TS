@@ -14,7 +14,6 @@ import { BOOKING_ADMIN_ROLES } from "../constants/booking.constants.js";
 
 const router = Router();
 
-//? نوشتن‌های کابین فقط برای admin|owner (هم‌راستا با قواعد قیمت‌گذاری).
 const requireCabinAdmin = [protect, restrictTo(...BOOKING_ADMIN_ROLES)];
 
 router
@@ -27,28 +26,24 @@ router
   .post(...requireCabinAdmin, cabinController.createCabin);
 router.route("/amenities").get(cabinController.getAllAmenities);
 
-//? پیشنهادهای تخفیف لحظه‌آخری (عمومی) — باید قبل از مسیر پارامتری `/:id` ثبت شود.
 router.get(
   "/last-minute",
   validate(cabinValidation.lastMinuteQueryValidation),
   cabinController.getLastMinute,
 );
 
-//? تقویم قیمت یک کابین (عمومی).
 router.get(
   "/:cabinId/price-calendar",
   validate(priceCalendarValidation.cabinPriceCalendarSchema),
   priceCalendarController.getCabinCalendar,
 );
 
-//? قیمت‌گذاری یک بازه‌ی اقامت (عمومی).
 router.get(
   "/:cabinId/price-quote",
   validate(bookingValidation.priceQuoteSchema),
   cabinController.getPriceQuote,
 );
 
-//? قواعد قیمت‌گذاری یک کابین — فقط admin|owner.
 router
   .route("/:cabinId/price-rules")
   .get(

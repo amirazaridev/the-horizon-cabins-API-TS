@@ -10,13 +10,11 @@ import {
 describe("date.util", () => {
   describe("todayInTimezone", () => {
     it("should return midnight UTC of the current day in the given timezone", () => {
-      // 2026-10-03T20:30:00Z => در Asia/Tehran 00:00 روز بعد (UTC+3:30) است.
       const now = new Date("2026-10-03T20:30:00.000Z");
       expect(todayInTimezone("Asia/Tehran", now).toISOString()).toBe("2026-10-04T00:00:00.000Z");
     });
 
     it("should return the same calendar day just before the Tehran midnight boundary", () => {
-      // 2026-10-03T20:29:59Z => در Asia/Tehran هنوز 2026-10-03 است.
       const now = new Date("2026-10-03T20:29:59.000Z");
       expect(todayInTimezone("Asia/Tehran", now).toISOString()).toBe("2026-10-03T00:00:00.000Z");
     });
@@ -27,7 +25,6 @@ describe("date.util", () => {
     });
 
     it("should resolve a negative-offset timezone (America/New_York) correctly", () => {
-      // 2026-10-03T02:00:00Z => در New York (UTC-4 در DST اکتبر) هنوز 2026-10-02 است.
       const now = new Date("2026-10-03T02:00:00.000Z");
       expect(todayInTimezone("America/New_York", now).toISOString()).toBe(
         "2026-10-02T00:00:00.000Z",
@@ -57,8 +54,6 @@ describe("date.util", () => {
     });
 
     it("should be timezone/DST-safe because both dates are UTC midnights", () => {
-      // بازه‌ای که در بسیاری از مناطق با تغییر ساعت تابستانی تلاقی دارد؛
-      // چون هر دو نیمه‌شب UTC‌اند، باید دقیقاً «۳» باشد.
       const start = new Date("2026-03-28T00:00:00.000Z");
       const end = new Date("2026-03-31T00:00:00.000Z");
       expect(nightsBetween(start, end)).toBe(3);
@@ -112,8 +107,6 @@ describe("date.util", () => {
     });
 
     it("should be independent of the server timezone (late-evening UTC date)", () => {
-      // اگر implementation از setDate محلی استفاده می‌کرد، در timezoneهای منفی
-      // ممکن بود روز جابه‌جا شود. با setUTCDate باید دقیقاً ۳۶۵ روز جلو برود.
       const start = new Date("2026-01-01T23:30:00.000Z");
       expect(addDaysUtc(start, 365).toISOString()).toBe("2027-01-01T23:30:00.000Z");
     });
@@ -121,7 +114,6 @@ describe("date.util", () => {
 
   describe("isoWeekday", () => {
     it("maps Monday..Sunday to 1..7", () => {
-      // 2026-01-05 دوشنبه است.
       const expected: [string, number][] = [
         ["2026-01-05", 1], // Mon
         ["2026-01-06", 2], // Tue
@@ -138,16 +130,12 @@ describe("date.util", () => {
     });
 
     it("is independent of the server timezone", () => {
-      // یک لحظه‌ی اواخر شب UTC که در تهران روز بعد است؛ چون تاریخ همیشه
-      // نیمه‌شب UTC است، روز هفته باید از خودِ مقدار UTC محاسبه شود.
       expect(isoWeekday(new Date("2026-01-07T00:00:00.000Z"))).toBe(3);
     });
   });
 
   describe("endOfTehranDayUtc", () => {
     it("should return the next Tehran midnight as a UTC instant", () => {
-      // پایان روز ۲۰۲۶-۱۰-۰۳ به وقت تهران = ۲۰۲۶-۱۰-۰۴T00:00 تهران
-      // = ۲۰۲۶-۱۰-۰۳T20:30 UTC.
       expect(endOfTehranDayUtc(new Date("2026-10-03T00:00:00.000Z")).toISOString()).toBe(
         "2026-10-03T20:30:00.000Z",
       );

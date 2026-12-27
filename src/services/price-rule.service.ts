@@ -74,15 +74,7 @@ interface DateRuleShape {
   endDate: Date | null;
 }
 
-/**
- * `endDate >= today` و `endDate <= today + PRICE_RULE_MAX_FUTURE_DAYS`
- * (فقط برای قواعد dateRange).
- */
-function assertEndDateWithinRange(
-  rule: DateRuleShape,
-  today: Date,
-  maxFutureDays: number,
-): void {
+function assertEndDateWithinRange(rule: DateRuleShape, today: Date, maxFutureDays: number): void {
   if (rule.kind !== "dateRange" || !rule.endDate) return;
 
   if (rule.endDate.getTime() < today.getTime()) {
@@ -111,13 +103,16 @@ export async function listRules(
   return priceRuleRepository.findRulesForCabin(cabinId, filters);
 }
 
-/** history قاعده — حتی بعد از hard-delete کار می‌کند (audit FK ندارد). */
 export async function getRuleHistory(id: number) {
   const audits = await priceRuleRepository.findAuditsByRuleId(id);
   if (audits.length === 0) {
     const rule = await priceRuleRepository.findRuleById(id);
     if (!rule) {
-      throw new AppError("Price rule not found", HTTP_STATUS.NOT_FOUND, ErrorCode.PRICE_RULE_NOT_FOUND);
+      throw new AppError(
+        "Price rule not found",
+        HTTP_STATUS.NOT_FOUND,
+        ErrorCode.PRICE_RULE_NOT_FOUND,
+      );
     }
   }
   return audits;
@@ -147,7 +142,8 @@ export async function createRule(
     prisma.$transaction(
       async (tx) => {
         const locked = await priceRuleRepository.lockCabinForUpdate(cabinId, tx);
-        if (!locked) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+        if (!locked)
+          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
 
         const activeRules = await priceRuleRepository.findActiveRulesForCabin(cabinId, tx, today);
         const candidate: PricingRule = {
@@ -162,7 +158,6 @@ export async function createRule(
           label: input.label ?? null,
         };
 
-        //* نامزدِ غیرفعال نباید در اعتبارسنجی سقف‌ها شرکت کند (هم‌راستا با updateRule).
         const candidateSet = candidate.isActive ? [...activeRules, candidate] : activeRules;
         const violations = validateRuleSet(candidateSet, today, limits);
         if (violations.length > 0) throw buildLimitError(violations);
@@ -230,7 +225,10 @@ function assertUpdateShapeMatchesKind(existing: PriceRule, input: UpdateRuleInpu
   if (existing.kind === "dateRange" && input.weekdays !== undefined) {
     throw invalidRule("weekdays cannot be updated on a dateRange rule");
   }
-  if (existing.kind === "weekday" && (input.startDate !== undefined || input.endDate !== undefined)) {
+  if (
+    existing.kind === "weekday" &&
+    (input.startDate !== undefined || input.endDate !== undefined)
+  ) {
     throw invalidRule("dates cannot be updated on a weekday rule");
   }
 }
@@ -257,10 +255,12 @@ export async function updateRule(
         }
 
         const locked = await priceRuleRepository.lockCabinForUpdate(existing.cabinId, tx);
-        if (!locked) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+        if (!locked)
+          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
 
         assertUpdateShapeMatchesKind(existing, input);
-        if (input.percent !== undefined) assertPercentWithinCap(existing.type, input.percent, limits);
+        if (input.percent !== undefined)
+          assertPercentWithinCap(existing.type, input.percent, limits);
 
         const merged = mergeRuleUpdate(existing, input);
 
@@ -276,7 +276,11 @@ export async function updateRule(
           assertEndDateWithinRange(merged, today, limits.priceRuleMaxFutureDays);
         }
 
-        const activeRules = await priceRuleRepository.findActiveRulesForCabin(existing.cabinId, tx, today);
+        const activeRules = await priceRuleRepository.findActiveRulesForCabin(
+          existing.cabinId,
+          tx,
+          today,
+        );
         const others = activeRules.filter((rule) => rule.id !== id);
         const candidate = merged.isActive ? [...others, merged] : others;
 
@@ -297,7 +301,8 @@ export async function updateRule(
           tx,
         );
 
-        const toggledActivation = input.isActive !== undefined && input.isActive !== existing.isActive;
+        const toggledActivation =
+          input.isActive !== undefined && input.isActive !== existing.isActive;
         const action = toggledActivation
           ? input.isActive
             ? "activated"
@@ -316,8 +321,6 @@ export async function updateRule(
           tx,
         );
 
-        //* تغییرِ صرفِ label (یا هر فیلدی که روی قیمت اثر ندارد) نباید تقویم را
-        //* بازسازی کند. فقط وقتی یکی از فیلدهای مؤثر واقعاً عوض شده، rebuild می‌کنیم.
         if (affectsCalendar(existing, updated)) {
           const window = getCalendarWindow(now);
           const beforeForRange = existing.isActive ? toPricingRule(existing) : null;
@@ -333,7 +336,6 @@ export async function updateRule(
   );
 }
 
-/** آیا تفاوت `before`/`after` روی اعداد تقویم اثر می‌گذارد؟ (label بی‌اثر است) */
 function affectsCalendar(before: PriceRule, after: PriceRule): boolean {
   if (before.percent !== after.percent) return true;
   if (before.isActive !== after.isActive) return true;
@@ -365,7 +367,8 @@ export async function deleteRule(id: number, actorId: number): Promise<void> {
         }
 
         const locked = await priceRuleRepository.lockCabinForUpdate(existing.cabinId, tx);
-        if (!locked) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+        if (!locked)
+          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
 
         await priceRuleRepository.deleteRule(id, tx);
 
@@ -398,13 +401,10 @@ export async function deleteRule(id: number, actorId: number): Promise<void> {
 export interface BulkResult {
   count: number;
   cabinIds: number[];
-  /** کابین‌هایی که تقویمشان بعد از commit از نو ساخته شد. */
   calendarsRebuilt?: number;
-  /** کابین‌هایی که بازسازی تقویمشان شکست خورد (خطا لاگ شده، bulk موفق است). */
   calendarsFailed?: number;
 }
 
-/** حداکثر تعداد rebuildهای هم‌زمانِ پس از commit (تا pool اشباع نشود). */
 const REBUILD_CONCURRENCY = 4;
 
 export async function bulkCreateRules(input: BulkInput, actorId: number): Promise<BulkResult> {
@@ -432,8 +432,6 @@ export async function bulkCreateRules(input: BulkInput, actorId: number): Promis
     label: rule.label ?? null,
   };
 
-  //* تراکنش فقط می‌نویسد؛ rebuild تقویم عمداً بیرون از آن انجام می‌شود تا از
-  //* timeout تعاملی و تراکم write-conflict روی انبوهی از کابین‌ها فرار کنیم.
   const { count, cabinIds } = await withSerializableRetry(() =>
     prisma.$transaction(
       async (tx) => {
@@ -447,19 +445,16 @@ export async function bulkCreateRules(input: BulkInput, actorId: number): Promis
           );
         }
 
-        //* قفل همه‌ی کابین‌ها به‌ترتیب صعودی id (جلوگیری از deadlock).
         await priceRuleRepository.lockCabinsForUpdate(targetIds, tx);
 
-        //* یک کوئری برای قواعد فعال همه‌ی کابین‌ها (به‌جای N+1).
         const activeByCabin = await priceRuleRepository.findActiveRulesForCabins(
           targetIds,
           tx,
           today,
         );
 
-        //* اعتبارسنجی همه‌ی کابین‌ها قبل از هر نوشتن (atomic: همه یا هیچ).
-        //* نامزدِ غیرفعال در سقف‌ها شرکت نمی‌کند (هم‌راستا با create/update).
-        const conflicts: { cabinId: number; violations: ReturnType<typeof formatViolation>[] }[] = [];
+        const conflicts: { cabinId: number; violations: ReturnType<typeof formatViolation>[] }[] =
+          [];
         for (const cabinId of targetIds) {
           const activeRules = activeByCabin.get(cabinId) ?? [];
           const candidateSet = candidate.isActive ? [...activeRules, candidate] : activeRules;
@@ -510,14 +505,12 @@ export async function bulkCreateRules(input: BulkInput, actorId: number): Promis
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-        //* تراکنش‌های انبوه ممکن است از پیش‌فرض ۵ ثانیه‌ی Prisma عبور کنند.
         maxWait: 5_000,
         timeout: 30_000,
       },
     ),
   );
 
-  //* بعد از commit: تقویم هر کابین، فقط روی بازه‌ی متأثر (نه کل پنجره).
   const rebuildStats = isActive
     ? await rebuildCalendarsAfterCommit(cabinIds, candidate, now)
     : { rebuilt: 0, failed: 0 };
@@ -530,7 +523,6 @@ export async function bulkCreateRules(input: BulkInput, actorId: number): Promis
   };
 }
 
-/** تعیین کابین‌های هدف (همه یا مجموعه‌ی صریح) با یک کوئری. */
 async function resolveBulkTargets(
   input: BulkInput,
   tx: PrismaTransactionClient,
@@ -554,10 +546,6 @@ async function resolveBulkTargets(
   return requested;
 }
 
-/**
- * بازسازی تقویم کابین‌ها بعد از commit، هر کابین به‌صورت مستقل (خطای یکی،
- * بقیه را متوقف نمی‌کند) و با هم‌زمانی محدود.
- */
 async function rebuildCalendarsAfterCommit(
   cabinIds: number[],
   rule: PricingRule,

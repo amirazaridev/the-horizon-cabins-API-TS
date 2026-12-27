@@ -35,7 +35,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking list filters (integration)
   const list = (query: string) =>
     request(app).get(`${BOOKINGS_PATH}?${query}`).set("Cookie", cookieFor(admin));
 
-  /** یک کابین در شهر مشخص می‌سازد. */
   const cabinInCity = async (cityId: number) => createCabin({ cityId });
 
   it("filters by a CSV list of statuses", async () => {

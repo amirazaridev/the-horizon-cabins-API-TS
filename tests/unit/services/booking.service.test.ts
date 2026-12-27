@@ -14,13 +14,11 @@ import { AppError } from "../../../src/utils/AppError.js";
 import { addDaysUtc, todayInTimezone } from "../../../src/utils/date.util.js";
 import { utcDate } from "../../helpers/factories.js";
 
-// repositoryها mock می‌شوند؛ تست‌های unit نباید به دیتابیس بزنند.
 vi.mock("../../../src/repositories/booking.repository.js");
 vi.mock("../../../src/repositories/cabin.repository.js");
 vi.mock("../../../src/repositories/guest.repository.js");
 vi.mock("../../../src/repositories/price-rule.repository.js");
 
-// prisma.$transaction فقط برای اجرای callback تراکنش mock می‌شود.
 vi.mock("../../../src/config/database.js", () => ({
   prisma: {
     $transaction: vi.fn(),
@@ -30,10 +28,8 @@ vi.mock("../../../src/config/database.js", () => ({
 const USER_ID = 1;
 const NOW = new Date("2026-06-15T12:00:00.000Z");
 
-/** «امروز» در timezone کابین برای لحظه‌ی NOW. */
 const TODAY = todayInTimezone(TIMEZONE, NOW);
 
-/** خطای واقعی Prisma برای شبیه‌سازی P2034. */
 function p2034(): Prisma.PrismaClientKnownRequestError {
   return new Prisma.PrismaClientKnownRequestError("serialization failure", {
     code: "P2034",
@@ -41,7 +37,6 @@ function p2034(): Prisma.PrismaClientKnownRequestError {
   });
 }
 
-/** پیش‌فرض‌های مشترک mockها. */
 function stubDefaults() {
   vi.mocked(guestRepository.findGuestByUserId).mockResolvedValue({
     id: 10,
@@ -63,7 +58,6 @@ function stubDefaults() {
   vi.mocked(bookingRepository.expirePendingBookings).mockResolvedValue(0);
 }
 
-/** رزرو پایه‌ی معتبر (۳۰ شب حداکثر؛ ۲ شب). */
 const validInput = {
   cabinId: 1,
   startDate: utcDate("2026-06-16"),
@@ -78,7 +72,6 @@ describe("booking.service", () => {
     vi.clearAllMocks();
     stubDefaults();
 
-    // اجرای واقعی callback تراکنش با یک txmock.
     const txStub = {};
     vi.mocked(prisma.$transaction).mockImplementation(((callback: (tx: unknown) => unknown) =>
       callback(txStub)) as never);
@@ -102,7 +95,6 @@ describe("booking.service", () => {
           endDate: validInput.endDate,
           numNights: 2,
           numGuests: 2,
-          //* بدون قاعده: cabinPrice = جمع کل اقامت (subtotal)، نه قیمت یک شب.
           cabinPrice: 2_000_000,
           totalPrice: 2_000_000,
           status: "pending",
@@ -149,7 +141,6 @@ describe("booking.service", () => {
 
       await bookingService.createBooking(validInput, USER_ID);
 
-      //* 20% تخفیف روی ۱٬۰۰۰٬۰۰۰ → ۸۰۰٬۰۰۰ برای هر شب، جمع ۱٬۶۰۰٬۰۰۰.
       expect(bookingRepository.createBooking).toHaveBeenCalledWith(
         expect.objectContaining({ cabinPrice: 1_600_000, totalPrice: 1_600_000 }),
         expect.anything(),
@@ -233,8 +224,6 @@ describe("booking.service", () => {
     });
 
     it("should accept an end date exactly at MAX_ADVANCE_BOOKING_DAYS", async () => {
-      //* قاعده‌ی افق روی endDate است: آخرین شب = today + 119؛ پس یک شب با
-      //* endDate = today + 120 (شبِ today + 119) مجاز است.
       const boundaryEnd = addDaysUtc(TODAY, DEFAULT_SETTINGS.maxAdvanceBookingDays);
 
       await expect(
@@ -279,10 +268,6 @@ describe("booking.service", () => {
     });
 
     it("should reject when numNights is below the minimum", async () => {
-      // مینیمم ۱ شب است؛ پایان باید اکیداً بعد از شروع باشد، پس ۰ شب ممکن نیست.
-      // برای رسیدن به این گارد، از endDate قبل از startDate استفاده می‌کنیم
-      // که اول گارد endDate > startDate را می‌زند؛ بنابراین این سناریو با
-      // پیکربندی فعلی از طریق همان گارد پوشش داده می‌شود.
       const start = utcDate("2026-06-16");
       await expect(
         bookingService.createBooking(
@@ -302,7 +287,6 @@ describe("booking.service", () => {
     });
 
     it("should reject numGuests above min(maxCapacity, maxGuestsPerBooking)", async () => {
-      // ظرفیت کابین ۴ است → سقف ۴ (چون maxGuestsPerBooking=10).
       await expect(
         bookingService.createBooking({ ...validInput, numGuests: 5 }, USER_ID),
       ).rejects.toMatchObject({
@@ -318,7 +302,6 @@ describe("booking.service", () => {
         regularPrice: 1_000_000,
       } as never);
 
-      // maxGuestsPerBooking = 10 → 11 مهمان باید رد شود.
       await expect(
         bookingService.createBooking({ ...validInput, numGuests: 11 }, USER_ID),
       ).rejects.toMatchObject({ code: ErrorCode.BOOKING_GUEST_CAPACITY_EXCEEDED });
@@ -379,7 +362,6 @@ describe("booking.service", () => {
       expect(expireNow.getTime()).toBe(NOW.getTime());
       expect(overlapNow.getTime()).toBe(NOW.getTime());
       expect(pendingNow.getTime()).toBe(NOW.getTime());
-      // همه یک نمونه‌ی Date هستند (نه صرفاً هم‌مقدار).
       expect(overlapNow).toBe(expireNow);
       expect(pendingNow).toBe(expireNow);
     });
@@ -421,7 +403,6 @@ describe("booking.service", () => {
       vi.mocked(prisma.$transaction).mockRejectedValue(error);
 
       const promise = bookingService.createBooking(validInput, USER_ID);
-      // هندلر rejection را فوراً می‌چسبانیم تا unhandled نشود.
       const settled = promise.then(
         () => "resolved",
         (e: unknown) => e,
@@ -429,7 +410,6 @@ describe("booking.service", () => {
       await vi.advanceTimersByTimeAsync(1000);
 
       await expect(settled).resolves.toBe(error);
-      // retries=2 → ۳ تلاش کل.
       expect(vi.mocked(prisma.$transaction).mock.calls.length).toBe(3);
     });
 

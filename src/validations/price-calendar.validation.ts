@@ -18,7 +18,6 @@ export const cabinPriceCalendarSchema = {
   query: priceCalendarQuerySchema,
 };
 
-/** `POST /price-calendar/rebuild` — cabinId اختیاری (نبود = همه). */
 export const rebuildCalendarBodySchema = z
   .object({
     cabinId: z.preprocess(safeNumber, z.number().int().positive().optional()),

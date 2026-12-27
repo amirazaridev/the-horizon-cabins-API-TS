@@ -25,7 +25,6 @@ function ymd(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** 2026-01-05 دوشنبه است. */
 const TODAY = d("2026-01-05");
 const LIMITS = DEFAULT_PRICING_LIMITS;
 
@@ -131,10 +130,8 @@ describe("pricing.validator (validateRuleSet)", () => {
       );
       const violations = validateRuleSet(rules, TODAY, LIMITS);
 
-      // هر چهارشنبه یک بازه‌ی جداگانه است (روزها پیوسته نیستند).
       expect(violations.length).toBeGreaterThan(1);
       expect(violations[0]).toMatchObject({ reason: "MAX_COUNT", found: 3, limit: 2 });
-      // اولین چهارشنبه بعد از TODAY = 2026-01-07
       expect(ymd(violations[0].from)).toBe("2026-01-07");
       expect(ymd(violations[0].to)).toBe("2026-01-07");
     });

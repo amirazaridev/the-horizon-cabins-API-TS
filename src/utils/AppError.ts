@@ -5,7 +5,6 @@ export class AppError extends Error {
   public readonly statusCode: HttpStatusCode;
   public readonly code: ErrorCodeType;
   public readonly isOperational: boolean;
-  /** جزئیات ساختاریافته‌ی خطا (مثلاً بازه‌های متناقض قواعد قیمت). */
   public readonly details?: unknown;
 
   constructor(

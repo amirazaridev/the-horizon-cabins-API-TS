@@ -14,7 +14,6 @@ import type { PricingRule } from "../types/pricing.types.js";
 
 type Db = typeof prisma | PrismaTransactionClient;
 
-/** حداکثر تعداد ردیف در هر درج گروهی. */
 const INSERT_CHUNK_SIZE = 5_000;
 
 export interface PriceRuleFilters {
@@ -23,7 +22,6 @@ export interface PriceRuleFilters {
   isActive?: boolean;
 }
 
-/** همه‌ی قواعد یک کابین (با فیلتر اختیاری). */
 export async function findRulesForCabin(
   cabinId: number,
   filters: PriceRuleFilters = {},
@@ -40,12 +38,10 @@ export async function findRulesForCabin(
   });
 }
 
-/**
- * شرط «قاعده هنوز معتبر است»: قواعد weekday همیشه وارد می‌شوند؛ قواعد dateRange
- * فقط تا وقتی `endDate >= today`. قواعدی که بازه‌شان به پایان رسیده دیگر روی
- * هیچ شبِ آینده‌ای اثر ندارند و صرفاً بار اضافه‌اند.
- */
-function activeRuleWhere(cabinId: number | { in: number[] }, today: Date): Prisma.PriceRuleWhereInput {
+function activeRuleWhere(
+  cabinId: number | { in: number[] },
+  today: Date,
+): Prisma.PriceRuleWhereInput {
   const cabinScope = typeof cabinId === "number" ? cabinId : { in: cabinId.in };
   return {
     cabinId: cabinScope,
@@ -54,10 +50,6 @@ function activeRuleWhere(cabinId: number | { in: number[] }, today: Date): Prism
   };
 }
 
-/**
- * فقط قواعد فعال و منقضی‌نشده‌ی یک کابین — ورودی موتور قیمت‌گذاری.
- * خروجی آماده‌ی موتور است (بدون نیاز به کست).
- */
 export async function findActiveRulesForCabin(
   cabinId: number,
   db: Db = prisma,
@@ -70,10 +62,6 @@ export async function findActiveRulesForCabin(
   return rows.map(toPricingRule);
 }
 
-/**
- * قواعد فعال و منقضی‌نشده‌ی چند کابین در **یک کوئری** (به‌جای N+1)، گروه‌بندی‌شده
- * بر اساس `cabinId` در حافظه.
- */
 export async function findActiveRulesForCabins(
   cabinIds: number[],
   db: Db = prisma,
@@ -99,11 +87,13 @@ export async function findRuleById(id: number, db: Db = prisma): Promise<PriceRu
   return db.priceRule.findUnique({ where: { id } });
 }
 
-export async function createRule(data: Prisma.PriceRuleUncheckedCreateInput, db: Db = prisma): Promise<PriceRule> {
+export async function createRule(
+  data: Prisma.PriceRuleUncheckedCreateInput,
+  db: Db = prisma,
+): Promise<PriceRule> {
   return db.priceRule.create({ data });
 }
 
-/** درج گروهی chunked و بازگرداندن ردیف‌های کامل ساخته‌شده (برای audit). */
 export async function createManyRulesAndReturn(
   data: Prisma.PriceRuleUncheckedCreateInput[],
   db: Db = prisma,
@@ -129,11 +119,6 @@ export async function deleteRule(id: number, db: Db = prisma): Promise<void> {
   await db.priceRule.delete({ where: { id } });
 }
 
-/**
- * قفل ردیف کابین با SELECT ... FOR UPDATE.
- * همه‌ی نوشتن‌های قاعده داخل یک تراکنش ابتدا این قفل را می‌گیرند تا دو ادمین
- * هم‌زمان نتوانند سقف‌ها را رد کنند.
- */
 export async function lockCabinForUpdate(cabinId: number, db: Db): Promise<boolean> {
   const rows = await db.$queryRaw<{ id: number }[]>(
     Prisma.sql`SELECT "id" FROM "cabins" WHERE "id" = ${cabinId} FOR UPDATE`,
@@ -141,10 +126,6 @@ export async function lockCabinForUpdate(cabinId: number, db: Db): Promise<boole
   return rows.length > 0;
 }
 
-/**
- * قفل چند کابین به‌ترتیب صعودی id (جلوگیری از deadlock در bulk).
- * برای هر کابین یک SELECT ... FOR UPDATE جداگانه اجرا می‌شود تا ترتیب قفل قطعی باشد.
- */
 export async function lockCabinsForUpdate(cabinIds: number[], db: Db): Promise<void> {
   const sorted = [...new Set(cabinIds)].sort((a, b) => a - b);
   for (const cabinId of sorted) {
@@ -174,14 +155,16 @@ export async function createAudit(input: AuditInput, db: Db = prisma): Promise<P
   });
 }
 
-export async function findAuditsByRuleId(ruleId: number, db: Db = prisma): Promise<PriceRuleAudit[]> {
+export async function findAuditsByRuleId(
+  ruleId: number,
+  db: Db = prisma,
+): Promise<PriceRuleAudit[]> {
   return db.priceRuleAudit.findMany({
     where: { ruleId },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
 }
 
-/** درج گروهی chunked ردیف‌های audit (برای bulk). */
 export async function createManyAudits(data: AuditInput[], db: Db = prisma): Promise<number> {
   if (data.length === 0) return 0;
   let total = 0;
@@ -205,7 +188,6 @@ export async function findAllCabinIds(db: Db = prisma): Promise<number[]> {
   return cabins.map((cabin) => cabin.id);
 }
 
-/** تعداد قواعد فعال یک نوع که `percent`شان از سقف داده‌شده بیشتر است. */
 export async function countActiveRulesAbovePercent(
   type: PriceRuleType,
   percent: number,

@@ -7,13 +7,8 @@ import { BOOKING_ADMIN_ROLES } from "../constants/booking.constants.js";
 
 const router = Router();
 
-//? داده‌ی داشبورد مدیریتی — فقط admin|owner.
 router.use(protect, restrictTo(...BOOKING_ADMIN_ROLES));
 
-router.get(
-  "/snapshot",
-  validate(dashboardSnapshotValidation),
-  dashboardController.getSnapshot,
-);
+router.get("/snapshot", validate(dashboardSnapshotValidation), dashboardController.getSnapshot);
 
 export default router;

@@ -12,13 +12,6 @@ export interface SamplePriceRule {
   label: string;
 }
 
-/**
- * سناریوهای واقعی قیمت‌گذاری به‌عنوان داده‌ی نمونه:
- *  ۱. تخفیف بازه‌ای (۵ تا ۱۰ روز آینده، ۲۰٪) برای کابین ۱.
- *  ۲. افزایش قیمت دائمی روزهای هفته (چهارشنبه/پنجشنبه/جمعه، ۱۵٪) برای کابین ۲.
- *  ۳. افزایش قیمت یک‌روزه‌ی تعطیلات (۲۵٪) برای کابین ۳.
- *  ۴. سه تخفیف «لحظه آخری» امروز و فردا (کابین‌های ۴ تا ۶) برای دموی سکشن لندینگ.
- */
 export function buildSamplePriceRules(today: Date): SamplePriceRule[] {
   return [
     {
@@ -47,7 +40,6 @@ export function buildSamplePriceRules(today: Date): SamplePriceRule[] {
       endDate: addDaysUtc(today, 20),
       label: "تعطیلات رسمی",
     },
-    //* تخفیف‌های «لحظه آخری» — امروز و فردا؛ فردا منقضی می‌شوند.
     {
       cabinId: 4,
       type: "discount",

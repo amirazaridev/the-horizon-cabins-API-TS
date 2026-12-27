@@ -9,12 +9,6 @@ import * as bookingRepository from "../repositories/booking.repository.js";
 import * as priceRuleRepository from "../repositories/price-rule.repository.js";
 import logger from "../config/logger.js";
 
-/**
- * قیمت‌گذاری عمومی یک بازه‌ی اقامت — بدون ایجاد رزرو.
- *
- * این سرویس فقط روی موتور قیمت‌گذاری و repositoryها تکیه می‌کند؛ نه
- * booking.service را ایمپورت می‌کند و نه از آن ایمپورت می‌شود (بدون حلقه).
- */
 export async function getPriceQuote(
   cabinId: number,
   range: { startDate: Date; endDate: Date },

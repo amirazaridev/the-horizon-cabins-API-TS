@@ -15,7 +15,6 @@ describe("booking.util", () => {
       expect(isValidStatusTransition(from, to)).toBe(true);
     });
 
-    // ماتریس کامل همه‌ی ترکیب‌ها (۵×۵ = ۲۵) — نفیِ allowed باید false باشد.
     const allStatuses: BookingStatus[] = [
       "pending",
       "confirmed",

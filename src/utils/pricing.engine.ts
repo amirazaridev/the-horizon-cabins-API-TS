@@ -12,15 +12,6 @@ import type {
   RuleType,
 } from "../types/pricing.types.js";
 
-/**
- * موتور قیمت‌گذاری — **تنها منبع حقیقت** برای محاسبه‌ی قیمت شب.
- *
- * این ماژول pure است (بدون دیتابیس و بدون logger، بدون side effect) و هیچ‌جا
- * فرمول را دوباره در SQL پیاده نمی‌کنیم؛ تقویم قیمت هم با همین موتور پر می‌شود
- * تا «drift» فرمول رخ ندهد.
- */
-
-/** اسنپ‌شات یک قاعده برای ذخیره در `BookingNight.appliedRules`. */
 function toAppliedRule(rule: PricingRule): AppliedRule {
   return {
     id: rule.id,
@@ -31,7 +22,6 @@ function toAppliedRule(rule: PricingRule): AppliedRule {
   };
 }
 
-/** آیا این قاعده شبِ `date` را پوشش می‌دهد؟ */
 function ruleCoversNight(rule: PricingRule, date: Date): boolean {
   if (!rule.isActive) return false;
 
@@ -44,15 +34,10 @@ function ruleCoversNight(rule: PricingRule, date: Date): boolean {
   return rule.weekdays.includes(isoWeekday(date));
 }
 
-/** قواعد فعالی که شبِ `date` را پوشش می‌دهند (بدون اعمال سقف‌ها). */
 export function rulesForNight(rules: PricingRule[], date: Date): PricingRule[] {
   return rules.filter((rule) => ruleCoversNight(rule, date));
 }
 
-/**
- * محاسبه‌ی قیمت یک شب از روی قواعدِ **از قبل انتخاب‌شده**.
- * فرمول: floor(base * (100 + S) * (100 - D) / 10000) — یک floor واحد در پایان.
- */
 export function calculateNightPrice(
   basePrice: number,
   appliedRules: PricingRule[],
@@ -85,10 +70,6 @@ interface ClampResult {
   exceeded: boolean;
 }
 
-/**
- * نگه‌داشتن حداکثر `maxCount` قاعده با بیشترین درصد، سپس سقف‌زدن مجموع درصد.
- * این تابع فقط در حالت دفاعی استفاده می‌شود (وقتی داده‌ی ذخیره‌شده از سقف عبور کرده).
- */
 function clampGroup(rules: PricingRule[], maxCount: number, maxPercent: number): ClampResult {
   const sorted = [...rules].sort((a, b) => b.percent - a.percent || a.id - b.id);
   const exceededByCount = sorted.length > maxCount;
@@ -115,19 +96,7 @@ function clampGroup(rules: PricingRule[], maxCount: number, maxPercent: number):
   return { rules: kept, exceeded: true };
 }
 
-/**
- * حالت دفاعی خواندن: اگر داده‌ی ذخیره‌شده سقف‌ها را نقض کرده باشد، موتور
- * نباید throw کند (مسیر رزرو حساس است). قواعد با بیشترین درصد تا سقفِ تعداد
- * نگه داشته می‌شوند، مجموع درصدها سقف‌زده می‌شود و شب با `limitsExceeded: true`
- * علامت می‌خورد.
- *
- * ⚠️ این تابع pure است و چیزی لاگ نمی‌کند؛ مسئولیت لاگ با فراخوان است
- * (یک بار به‌ازای هر quote / هر rebuild کابین، نه هر شب).
- */
-export function applyDefensiveLimits(
-  rules: PricingRule[],
-  limits: PricingLimits,
-): ClampResult {
+export function applyDefensiveLimits(rules: PricingRule[], limits: PricingLimits): ClampResult {
   const discounts = clampGroup(
     rules.filter((rule) => rule.type === "discount"),
     limits.maxDiscountsPerNight,
@@ -145,11 +114,6 @@ export function applyDefensiveLimits(
   };
 }
 
-/**
- * **خط لوله‌ی واحد هر شب**: انتخاب قواعد پوشاننده → اعمال سقفِ دفاعی → محاسبه‌ی
- * قیمت. تقویم، quote و snapshot رزرو همگی از همین یک تابع رد می‌شوند تا هیچ‌وقت
- * دو پیاده‌سازی موازی نداشته باشیم.
- */
 export function priceNight(
   basePrice: number,
   rules: PricingRule[],
@@ -161,7 +125,6 @@ export function priceNight(
   return calculateNightPrice(basePrice, clamped.rules, clamped.exceeded);
 }
 
-/** جمع امن (بدون سرریز Int32) قیمت شب‌ها؛ در سرریز `null` برمی‌گرداند. */
 function sumNightPricesSafe(nightlyPrices: number[]): number | null {
   let total = 0;
   for (const price of nightlyPrices) {
@@ -171,7 +134,6 @@ function sumNightPricesSafe(nightlyPrices: number[]): number | null {
   return total;
 }
 
-/** یک شبِ محاسبه‌شده برای پاسخ قیمت (شامل تاریخ). */
 export interface QuotedNight {
   date: Date;
   basePrice: number;
@@ -184,20 +146,10 @@ export interface QuotedNight {
 
 export interface QuotedStay {
   nights: QuotedNight[];
-  /** جمع کل — در محدوده‌ی Int32؛ در سرریز `AppError(BOOKING_TOTAL_OVERFLOW)` پرتاب می‌شود. */
   totalPrice: number;
-  /** اگر هر شبی سقف‌ها را نقض کرده باشد true (یک بار در سطح اقامت). */
   limitsExceeded: boolean;
 }
 
-/**
- * قیمت یک بازه‌ی اقامت `[startDate, endDate)` را از روی قواعدِ از قبل انتخاب‌شده
- * محاسبه می‌کند. شب‌ها `startDate .. endDate-1` هستند و هر شب از `priceNight`
- * رد می‌شود.
- *
- * جمع کل با همان منطق سرریزِ امنِ رزرو محاسبه می‌شود؛ در سرریز همان
- * `BOOKING_TOTAL_OVERFLOW` پرتاب می‌شود تا رزرو و quote دقیقاً یک رفتار داشته باشند.
- */
 export function quoteStayPrice(
   basePrice: number,
   rules: PricingRule[],
@@ -244,7 +196,6 @@ interface DayStat {
   sum: number;
 }
 
-/** ادغام روزهای متوالیِ ناقض به بازه‌های پیوسته. */
 function mergeViolationDays(
   days: DayStat[],
   today: Date,
@@ -256,30 +207,23 @@ function mergeViolationDays(
     const value = pick(day);
     const last = ranges[ranges.length - 1];
     const isConsecutive =
-      last !== undefined &&
-      last.to.getTime() === addDaysUtc(today, day.index - 1).getTime();
+      last !== undefined && last.to.getTime() === addDaysUtc(today, day.index - 1).getTime();
 
     if (isConsecutive) {
       last.to = addDaysUtc(today, day.index);
       last.found = Math.max(last.found, value);
     } else {
-      ranges.push({ from: addDaysUtc(today, day.index), to: addDaysUtc(today, day.index), found: value });
+      ranges.push({
+        from: addDaysUtc(today, day.index),
+        to: addDaysUtc(today, day.index),
+        found: value,
+      });
     }
   }
 
   return ranges;
 }
 
-/**
- * اعتبارسنجی زمانِ نوشتن: همه‌ی قواعد فعالِ کابین (بعد از اعمال تغییرِ درخواستی
- * در حافظه) را روز‌به‌روز روی `[today, today + PRICE_RULE_MAX_FUTURE_DAYS]`
- * شبیه‌سازی می‌کند (افق در صورت وجود قاعده‌ای با endDate دورتر، گسترش می‌یابد).
- *
- * چون هر روز جداگانه بررسی می‌شود، هم‌پوشانی weekday-weekday و
- * weekday-dateRange به‌طور خودکار گرفته می‌شود.
- *
- * @returns فهرست بازه‌های متناقض (ادغام‌شده)؛ آرایه‌ی خالی یعنی معتبر است.
- */
 export function validateRuleSet(
   candidateActiveRules: PricingRule[],
   today: Date,

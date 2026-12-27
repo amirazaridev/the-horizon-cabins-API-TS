@@ -4,7 +4,6 @@ import type { CabinDailyPrice } from "../generated/prisma/client.js";
 
 type Db = typeof prisma | PrismaTransactionClient;
 
-/** حداکثر تعداد ردیف در هر createMany (برای bulk بزرگ). */
 const INSERT_CHUNK_SIZE = 5_000;
 
 export interface CabinDailyPriceRow {
@@ -16,7 +15,6 @@ export interface CabinDailyPriceRow {
   finalPrice: number;
 }
 
-/** ردیف‌های تقویم یک کابین در بازه‌ی [from, to] (شامل). */
 export async function findCabinDailyPrices(
   cabinId: number,
   from: Date,
@@ -41,13 +39,11 @@ export async function deleteCabinDailyPricesInRange(
   return count;
 }
 
-/** حذف ردیف‌های تقویمِ گذشته (date < before) برای همه‌ی کابین‌ها. */
 export async function deleteCabinDailyPricesBefore(before: Date, db: Db = prisma): Promise<number> {
   const { count } = await db.cabinDailyPrice.deleteMany({ where: { date: { lt: before } } });
   return count;
 }
 
-/** درج chunked ردیف‌های تقویم. */
 export async function insertCabinDailyPrices(
   rows: CabinDailyPriceRow[],
   db: Db = prisma,
@@ -63,17 +59,10 @@ export async function insertCabinDailyPrices(
 
 export interface IncompleteCabin {
   cabinId: number;
-  /** بیشترین تاریخی که ردیف دارد (null اگر هیچ ردیفی نباشد). */
   maxDate: Date | null;
-  /** تعداد ردیف‌های موجود در بازه. */
   count: number;
 }
 
-/**
- * کابین‌هایی که تقویمشان در بازه‌ی [from, to] کامل نیست
- * (کمتر از `expectedDays` ردیف دارند)، به‌همراه `max(date)` و `count` هر کدام
- * تا فراخوان بتواند فقط فاصله‌ی انتهایی را بازسازی کند و کل پنجره را از نو نسازد.
- */
 export async function findCabinIdsWithIncompleteCalendar(
   from: Date,
   to: Date,

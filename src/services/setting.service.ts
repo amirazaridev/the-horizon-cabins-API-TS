@@ -20,34 +20,20 @@ import type { AppSettings, SettingsColumns } from "../types/setting.types.js";
 
 export interface SettingsUpdateResult {
   settings: Readonly<AppSettings>;
-  /** تعداد ردیف‌های تقویم که در پی تغییر فیلدهای اثرگذار بازنویسی شدند. */
   calendarRowsRebuilt?: number;
-  /** وقتی تنظیمات ذخیره شده ولی بازسازی تقویم شکست خورده باشد. */
   calendarRebuild?: { status: "failed" };
 }
 
-/** خواندن تنظیمات مؤثر — همیشه از DB تازه می‌شود (کش با گارد updatedAt به‌روز می‌شود). */
 export async function getSettings(): Promise<Readonly<AppSettings>> {
   return refreshSettings();
 }
 
-/**
- * زیرمجموعه‌ی **عمومی** تنظیمات — بدون احراز هویت.
- *
- * سمت کلاینت برای ساختن تقویم و اعتبارسنجی ابتدایی رزرو به این مقادیر نیاز
- * دارد، ولی کل جدول تنظیمات (سقف‌های قیمت‌گذاری و ...) نباید عمومی شود. پس
- * فقط فیلدهای لازم برای UI برگردانده می‌شوند.
- *
- * مقدار از **کش runtime** خوانده می‌شود (sync و بدون کوئری DB) چون این مسیر
- * عمومی و پرخواننده است و کش در startup و بعد از هر PATCH تازه می‌شود.
- */
 export interface PublicSettings {
   minBookingLength: number;
   maxBookingLength: number;
   maxGuests: number;
   maxAdvanceBookingDays: number;
   paymentDeadlineMinutes: number;
-  /** افق تقویم قیمت — همان افق رزرو (طبق طراحی «تقویم = رزرو»). */
   priceCalendarHorizonDays: number;
 }
 
@@ -63,7 +49,6 @@ export function getPublicSettings(): PublicSettings {
   };
 }
 
-/** فیلدهایی که ورودی واقعاً تغییرشان می‌دهد (نه فقط حضور در بدنه). */
 function computeChanges(
   input: UpdateSettingsInput,
   current: SettingsColumns,
@@ -85,10 +70,6 @@ interface OffenderCounts {
   upcomingBookingsAboveMaxGuests?: number;
 }
 
-/**
- * گارد داده‌ی موجود: اگر سقف‌های جدید، داده‌ی فعلی را نامعتبر کنند، تعداد
- * ردیف‌های متخلف را برمی‌گرداند. فقط فیلدهای تغییرکرده بررسی می‌شوند.
- */
 async function collectExistingDataOffenders(
   changes: Partial<SettingsColumns>,
   merged: SettingsColumns,
@@ -135,8 +116,6 @@ async function collectExistingDataOffenders(
   return offenders;
 }
 
-//* بازسازی‌های تقویم سریال می‌شوند: هیچ‌گاه دو بازسازی هم‌زمان اجرا نمی‌شود و
-//* هر اجرا آخرین تنظیمات را می‌خواند.
 let rebuildChain: Promise<unknown> = Promise.resolve();
 
 function scheduleCalendarRebuild(): Promise<number> {
@@ -148,15 +127,6 @@ function scheduleCalendarRebuild(): Promise<number> {
   return run;
 }
 
-/**
- * به‌روزرسانی تنظیمات توسط owner.
- *
- * - خواندن → merge → اعتبارسنجی → نوشتن همه داخل **یک تراکنش Serializable** با
- *   retry برای P2034 انجام می‌شود؛ ردیف از DB خوانده می‌شود نه از کش.
- * - فقط فیلدهای تغییرکرده نوشته می‌شوند (partial update).
- * - اگر هیچ فیلدی تغییر نکند: بدون نوشتن/کش/rebuild، وضعیت فعلی برگردانده می‌شود.
- * - کش فقط **بعد از commit** به‌روز می‌شود.
- */
 export async function updateSettings(input: UpdateSettingsInput): Promise<SettingsUpdateResult> {
   const outcome = await withSerializableRetry(
     () =>
@@ -192,7 +162,6 @@ export async function updateSettings(input: UpdateSettingsInput): Promise<Settin
     3,
   );
 
-  //* کش فقط بعد از commit و با گارد updatedAt به‌روز می‌شود.
   const settings = applySettingsRow(outcome.saved);
   if (!outcome.changed) return { settings };
 

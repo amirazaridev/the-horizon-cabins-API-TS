@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  inclusiveDayCount,
-  resolveCompareRange,
-} from "../../../src/utils/dashboard-range.util.js";
+import { inclusiveDayCount, resolveCompareRange } from "../../../src/utils/dashboard-range.util.js";
 
 const day = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
 
@@ -19,7 +16,9 @@ describe("dashboard-range.util", () => {
 
   describe("resolveCompareRange", () => {
     it("should return null for `none`", () => {
-      expect(resolveCompareRange({ from: day("2026-06-10"), to: day("2026-06-19") }, "none")).toBeNull();
+      expect(
+        resolveCompareRange({ from: day("2026-06-10"), to: day("2026-06-19") }, "none"),
+      ).toBeNull();
     });
 
     it("should return the same-length period immediately before `from` (prev-period)", () => {

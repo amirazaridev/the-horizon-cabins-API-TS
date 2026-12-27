@@ -25,10 +25,6 @@ function ymd(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * یک کابین با تقویم قیمت ثابت می‌سازد: هر شب از پنجره‌ی ما `nightlyPrice` است.
- * برای تست‌های لیست، تاریخ شروع اقامت را داخل پنجره می‌گذاریم.
- */
 async function cabinWithFlatPrice(nightlyPrice: number) {
   const cabin = await createCabin({ regularPrice: nightlyPrice });
   const today = todayInTimezone(TIMEZONE);
@@ -146,7 +142,6 @@ describe.skipIf(!isIntegrationDbAvailable())("cabin listing pricing (integration
     it("excludes cabins missing a row for any night of the stay", async () => {
       const full = await cabinWithFlatPrice(1_000_000);
       const partial = await createCabin({ regularPrice: 1_000_000 });
-      // فقط یک شب از اقامت را پر می‌کنیم.
       const { start } = stay();
       await createCabinDailyPrice({
         cabinId: partial.id,
@@ -169,7 +164,6 @@ describe.skipIf(!isIntegrationDbAvailable())("cabin listing pricing (integration
       const cabin = await cabinWithFlatPrice(1_000_000);
       const { start, end } = stay();
 
-      // میانگین ۱٬۰۰۰٬۰۰۰ → داخل ۹۰۰٬۰۰۰..۱٬۱۰۰٬۰۰۰
       const inside = await request(app).get(
         `${CABINS_PATH}?startDate=${ymd(start)}&endDate=${ymd(end)}&price=900000-1100000`,
       );

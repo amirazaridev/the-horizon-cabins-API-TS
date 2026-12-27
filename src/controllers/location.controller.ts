@@ -19,7 +19,6 @@ export async function getCities(_req: Request, res: Response): Promise<void> {
   sendSuccess(res, { data: { cities } });
 }
 
-/** شهرهای پرطرفدار (سکشن لندینگ) — `?limit=` اختیاری. */
 export async function getPopularCities(req: Request, res: Response): Promise<void> {
   const { limit } = getQuery<{ limit: number }>(req);
   const cities = await locationService.getPopularCities(limit);

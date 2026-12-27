@@ -15,7 +15,6 @@ router
   .get(userController.getMe)
   .patch(validate(userValidation.updateProfileSchema), userController.updateMe);
 
-//? لیست کاربران مهمان (صفحه‌بندی‌شده) — فقط admin|owner.
 router.get(
   "/",
   restrictTo(...BOOKING_ADMIN_ROLES),
@@ -24,7 +23,6 @@ router.get(
   userController.getAll,
 );
 
-//? فعال/غیرفعال‌کردن حساب — admin|owner.
 router.patch(
   "/:id/status",
   restrictTo(...BOOKING_ADMIN_ROLES),
@@ -32,7 +30,6 @@ router.patch(
   userController.updateStatus,
 );
 
-//? تغییر نقش — حساس؛ فقط owner (هم‌راستا با قاعده‌ی مدیریت مدیران).
 router.patch(
   "/:id/role",
   restrictTo("owner"),
@@ -40,7 +37,6 @@ router.patch(
   userController.updateRole,
 );
 
-//? حذف حساب — فقط owner؛ گاردهای «مالک حذف‌نشدنی» و «وابستگی‌ها» در سرویس.
 router.delete(
   "/:id",
   restrictTo("owner"),

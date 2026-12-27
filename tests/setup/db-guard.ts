@@ -1,13 +1,3 @@
-/**
- * محافظ دیتابیس تست.
- *
- * ⚠️ قاعده‌ی طلایی: تست‌های integration هرگز نباید روی دیتابیس
- * development/production اجرا شوند. `TRUNCATE ... CASCADE` در cleanup
- * می‌تواند تمام داده‌ی یک دیتابیس واقعی را نابود کند. پس قبل از هر اتصال،
- * نام دیتابیس را بررسی می‌کنیم و در صورت نبود «test» در آن، هارد-فِیل می‌کنیم.
- */
-
-/** استخراج نام دیتابیس از یک connection string بدون وابستگی به پکیج اضافه. */
 export function parseDatabaseName(databaseUrl: string | undefined): string | null {
   if (!databaseUrl) return null;
   try {

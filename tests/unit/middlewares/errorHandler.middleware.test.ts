@@ -28,7 +28,12 @@ describe("errorHandler middleware", () => {
     const { res, status, json } = mockRes();
     const err = driverAdapterError({ kind: "TransactionWriteConflict" });
 
-    errorHandler(err, { method: "POST", originalUrl: "/api/v1/bookings" } as Request, res, vi.fn() as NextFunction);
+    errorHandler(
+      err,
+      { method: "POST", originalUrl: "/api/v1/bookings" } as Request,
+      res,
+      vi.fn() as NextFunction,
+    );
 
     expect(status).toHaveBeenCalledWith(409);
     expect(json).toHaveBeenCalledWith(
@@ -44,7 +49,12 @@ describe("errorHandler middleware", () => {
     const { res, status, json } = mockRes();
     const err = driverAdapterError({ kind: "ConnectionClosed" });
 
-    errorHandler(err, { method: "POST", originalUrl: "/api/v1/bookings" } as Request, res, vi.fn() as NextFunction);
+    errorHandler(
+      err,
+      { method: "POST", originalUrl: "/api/v1/bookings" } as Request,
+      res,
+      vi.fn() as NextFunction,
+    );
 
     expect(status).toHaveBeenCalledWith(500);
     expect(json).toHaveBeenCalledWith(expect.objectContaining({ code: ErrorCode.INTERNAL_ERROR }));

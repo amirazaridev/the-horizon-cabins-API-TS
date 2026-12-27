@@ -309,9 +309,8 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
     });
 
     it("detects a weekday-vs-dateRange overlap", async () => {
-      // یک قاعده‌ی weekday برای چهارشنبه + دو قاعده‌ی dateRange روی همان چهارشنبه.
       const today = TODAY();
-      const wednesday = addDaysUtc(today, ((3 - today.getUTCDay() + 7) % 7) || 7);
+      const wednesday = addDaysUtc(today, (3 - today.getUTCDay() + 7) % 7 || 7);
       const wed = ymd(wednesday);
 
       await create({ type: "surcharge", kind: "weekday", percent: 10, weekdays: [3] });
@@ -344,13 +343,11 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
       await create({ ...validDateRangeBody(), percent: 30 });
       await create({ ...validDateRangeBody(), percent: 20, isActive: false });
 
-      // 30 + 20 غیرفعال = 30 مؤثر → درصد مجاز است؛ اما دو قاعده‌ی فعال مجاز است.
       const res = await create({ ...validDateRangeBody(), percent: 20 });
       expect(res.status).toBe(201);
     });
 
     it("rejects re-activating a rule whose endDate is in the past", async () => {
-      // قاعده‌ی غیرفعال با endDate گذشته را مستقیم در DB می‌سازیم (سرویس اجازه نمی‌دهد).
       const stale = await createPriceRule({
         cabinId,
         actorId: owner.id,
@@ -446,7 +443,6 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
     });
 
     it("is atomic: rejects the whole bulk when one cabin conflicts, with a per-cabin report", async () => {
-      // کابین دوم از قبل ۲ تخفیف فعال دارد → افزودن تخفیف سوم رد می‌شود.
       const conflicting = await createCabin({ regularPrice: 2_000_000 });
       const today = TODAY();
       const baseBody = { startDate: ymd(today), endDate: ymd(addDaysUtc(today, 5)) };
@@ -476,7 +472,6 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
       expect(res.body.errors.conflicts).toHaveLength(1);
       expect(res.body.errors.conflicts[0].cabinId).toBe(conflicting.id);
 
-      // هیچ قاعده‌ای نباید ساخته شده باشد (atomic).
       const count = await prisma.priceRule.count({ where: { type: "discount" } });
       expect(count).toBe(2);
     });

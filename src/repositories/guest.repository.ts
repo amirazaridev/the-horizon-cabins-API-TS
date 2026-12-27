@@ -12,13 +12,6 @@ export async function findGuestByUserId(userId: number) {
   });
 }
 
-/**
- * به‌روزرسانی پروفایل مهمان بر اساس `userId`.
- *
- * ⚠️ `userId` روی مدل `Guest` یکتا است، پس می‌تواند مستقیماً در `where`
- * بیاید و نیازی به lookup جداگانه نیست. اگر رکورد نباشد Prisma خطای
- * P2025 می‌دهد که در لایه‌ی سرویس قبل از رسیدن به اینجا گرفته می‌شود.
- */
 export async function updateGuestByUserId(
   userId: number,
   data: Prisma.GuestUpdateInput,

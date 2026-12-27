@@ -111,7 +111,6 @@ describe.skipIf(!isIntegrationDbAvailable())("setting.routes (integration)", () 
         .send({ maxBookingLength: 20, paymentDeadlineMinutes: 45 });
 
       expect(patch.status).toBe(200);
-      // شکل پاسخ بدون تغییر مانده: { status, data: { settings } }.
       expect(patch.body.status).toBe("success");
       expect(patch.body.data.settings).toMatchObject({
         maxBookingLength: 20,
@@ -149,10 +148,7 @@ describe.skipIf(!isIntegrationDbAvailable())("setting.routes (integration)", () 
     });
 
     it("rejects an empty body", async () => {
-      const res = await request(app)
-        .patch(SETTINGS_PATH)
-        .set("Cookie", cookieFor(owner))
-        .send({});
+      const res = await request(app).patch(SETTINGS_PATH).set("Cookie", cookieFor(owner)).send({});
       expect(res.status).toBe(400);
     });
 
@@ -165,7 +161,6 @@ describe.skipIf(!isIntegrationDbAvailable())("setting.routes (integration)", () 
     });
 
     it("rejects an inconsistent combination with 400 SETTINGS_INVALID", async () => {
-      // min=31 از اعتبارسنجی فیلد می‌گذرد ولی با max=30 ناسازگار است.
       const res = await request(app)
         .patch(SETTINGS_PATH)
         .set("Cookie", cookieFor(owner))
@@ -214,7 +209,6 @@ describe.skipIf(!isIntegrationDbAvailable())("setting.routes (integration)", () 
         .send({ maxTotalDiscountPercent: 40 });
 
       expect(res.status).toBe(200);
-      // پنجره‌ی تقویم ۱۲۰ روز است → ۱۲۰ ردیف برای تنها کابین.
       expect(res.body.data.calendarRowsRebuilt).toBe(120);
       expect(await prisma.cabinDailyPrice.count({ where: { cabinId: cabin.id } })).toBe(120);
     });

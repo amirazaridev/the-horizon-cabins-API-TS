@@ -15,16 +15,14 @@ async function startServer(): Promise<void> {
     process.exit(1);
   }
 
-  //* تنظیمات مؤثر را یک‌بار از DB بارگذاری می‌کنیم تا مسیرهای داغ sync بمانند.
+  //* Preload settings so hot paths can read them synchronously.
   await refreshSettings();
 
-  // جاب‌های دوره‌ای — بعد از اطمینان از اتصال دیتابیس.
+  //* Start periodic jobs once the database is connected.
   startOtpCleanupJob();
   startPriceCalendarJob();
 
-  //* لغو خودکار رزروهای `pending` که از مهلت پرداخت گذشته‌اند (هر دقیقه).
-  //* دیتابیس منبع حقیقت است؛ UI فقط «زمان مهلت» را نشان می‌دهد و لغو در
-  //* بازدید/رفرش بعدی دیده می‌شود.
+  //* Cancel overdue pending bookings every minute.
   startBookingExpirationJob();
 
   const server = app.listen(env.PORT, () => {

@@ -13,14 +13,12 @@ import { HTTP_STATUS } from "../../../src/constants/httpStatus.js";
 import type { SettingsColumns } from "../../../src/types/setting.types.js";
 import type { Setting } from "../../../src/generated/prisma/client.js";
 
-// repositoryها و بازسازی تقویم mock می‌شوند؛ تست unit نباید به دیتابیس بزند.
 vi.mock("../../../src/repositories/setting.repository.js");
 vi.mock("../../../src/repositories/cabin.repository.js");
 vi.mock("../../../src/repositories/price-rule.repository.js");
 vi.mock("../../../src/repositories/booking.repository.js");
 vi.mock("../../../src/services/price-calendar.service.js");
 
-// prisma.$transaction فقط callback تراکنش را با یک tx ساختگی اجرا می‌کند.
 vi.mock("../../../src/config/database.js", () => ({
   prisma: {
     $transaction: vi.fn((callback: (tx: unknown) => unknown) => callback({})),
@@ -29,7 +27,6 @@ vi.mock("../../../src/config/database.js", () => ({
 
 const CREATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
-/** ردیف Prisma از ستون‌های تنظیمات. */
 function rowFrom(columns: SettingsColumns, updatedAt: Date = CREATED_AT): Setting {
   return { id: 1, ...columns, createdAt: CREATED_AT, updatedAt } as Setting;
 }
@@ -140,21 +137,19 @@ describe("setting.service", () => {
     });
 
     it("rejects startingPriceWindowDays above maxAdvanceBookingDays", () => {
-      expect(() =>
-        assertConsistent({ ...base, startingPriceWindowDays: 200 }),
-      ).toThrow(/startingPriceWindowDays cannot exceed maxAdvanceBookingDays/);
+      expect(() => assertConsistent({ ...base, startingPriceWindowDays: 200 })).toThrow(
+        /startingPriceWindowDays cannot exceed maxAdvanceBookingDays/,
+      );
     });
 
     it("rejects maxRegularPrice above the derived maximum", () => {
-      expect(() =>
-        assertConsistent({ ...base, maxRegularPrice: 36_000_000 }),
-      ).toThrow(/derived from maxNightlyPrice/);
+      expect(() => assertConsistent({ ...base, maxRegularPrice: 36_000_000 })).toThrow(
+        /derived from maxNightlyPrice/,
+      );
     });
 
     it("allows 30 nights with the defaults but rejects 31 (int4 overflow)", () => {
-      expect(() =>
-        assertConsistent({ ...base, maxBookingLength: 30 }),
-      ).not.toThrow();
+      expect(() => assertConsistent({ ...base, maxBookingLength: 30 })).not.toThrow();
       expect(() => assertConsistent({ ...base, maxBookingLength: 31 })).toThrow(
         /exceeds the maximum integer/,
       );

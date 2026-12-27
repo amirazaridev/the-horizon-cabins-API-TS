@@ -4,15 +4,13 @@ import { MAX_DASHBOARD_RANGE_DAYS } from "../../../src/constants/dashboard.const
 
 const DAY_MS = 86_400_000;
 
-/** استخراج پیام‌های خطا برای assert راحت‌تر. */
 function issues(result: { success: boolean; error?: { issues: unknown[] } }) {
   return result.success
     ? []
     : (result.error!.issues as Array<{ path: unknown[]; message: string }>);
 }
 
-const parse = (query: Record<string, unknown>) =>
-  dashboardSnapshotQuerySchema.safeParse(query);
+const parse = (query: Record<string, unknown>) => dashboardSnapshotQuerySchema.safeParse(query);
 
 describe("dashboard.validation", () => {
   const validRange = { from: "2026-06-01", to: "2026-06-30" };
@@ -95,9 +93,9 @@ describe("dashboard.validation", () => {
       to: to.toISOString().slice(0, 10),
     });
     expect(result.success).toBe(false);
-    expect(
-      issues(result).some((i) => i.message.includes(String(MAX_DASHBOARD_RANGE_DAYS))),
-    ).toBe(true);
+    expect(issues(result).some((i) => i.message.includes(String(MAX_DASHBOARD_RANGE_DAYS)))).toBe(
+      true,
+    );
   });
 
   it("should reject a missing range", () => {

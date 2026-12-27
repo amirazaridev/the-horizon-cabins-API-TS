@@ -1,12 +1,6 @@
 import type { PriceRule } from "../generated/prisma/client.js";
 import type { PricingRule } from "../types/pricing.types.js";
 
-/**
- * نگاشت ردیف Prisma به شکل موردنیاز موتور قیمت‌گذاری.
- *
- * چون `PricingRule` خودش `Pick<PriceRule, ...>` است و همه‌ی فیلدهای موردنیاز
- * با نوع سازگار برمی‌گردند، این تابع دیگر به کست نیاز ندارد.
- */
 export function toPricingRule(rule: PriceRule): PricingRule {
   return {
     id: rule.id,
@@ -21,7 +15,6 @@ export function toPricingRule(rule: PriceRule): PricingRule {
   };
 }
 
-/** اسنپ‌شات یک قاعده برای آرشیو (فرمت `YYYY-MM-DD`). */
 export function auditSnapshot(rule: PriceRule) {
   return {
     id: rule.id,
@@ -37,7 +30,6 @@ export function auditSnapshot(rule: PriceRule) {
   };
 }
 
-/** تاریخ را به `YYYY-MM-DD` تبدیل می‌کند (بدون timezone drift). */
 export function ymd(date: Date): string {
   return date.toISOString().slice(0, 10);
 }

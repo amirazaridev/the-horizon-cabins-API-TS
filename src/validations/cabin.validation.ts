@@ -15,10 +15,6 @@ import { categorySlugQueryValidation } from "./category.validation.js";
 // Cabin Body
 // -------------------------------------
 
-/**
- * بدنه‌ی کابین به تنظیمات مؤثر وابسته است: کران‌های `regularPrice` از جدول
- * `Setting` می‌آیند، پس اسکیما یک factory است (نه مقدار ثابت در زمان import).
- */
 function buildCabinBodySchema(settings: AppSettings) {
   return z.object({
     name: z
@@ -121,7 +117,6 @@ function buildCabinBodySchema(settings: AppSettings) {
   });
 }
 
-/** تایپ ورودی create/update کابین — مستقل از تنظیمات، فقط برای inference. */
 export type CreateCabinInput = z.infer<ReturnType<typeof buildCabinBodySchema>>;
 export type UpdateCabinInput = Partial<CreateCabinInput>;
 
@@ -267,7 +262,6 @@ const cabinFiltersSchema = z.object({
 
   price: priceRangeSchema.optional(),
 
-  //* فیلتر جمع کل صورت‌حساب — فقط همراه با تاریخ‌ها معتبر است.
   totalPrice: priceRangeSchema.optional(),
 
   startDate: dateOnlySchema.optional(),
@@ -288,7 +282,6 @@ const cabinFiltersSchema = z.object({
 // All Cabin Queries
 // -------------------------------------
 
-/** قواعد تاریخ/طول اقامت فیلتر کابین از تنظیمات مؤثر می‌آید → factory. */
 function buildCabinQuerySchema(settings: AppSettings) {
   return z
     .object({
@@ -300,7 +293,6 @@ function buildCabinQuerySchema(settings: AppSettings) {
       const hasStart = value.startDate !== undefined;
       const hasEnd = value.endDate !== undefined;
 
-      //* startDate و endDate فقط با هم یا هیچ‌کدام.
       if (hasStart !== hasEnd) {
         ctx.addIssue({
           code: "custom",
@@ -310,7 +302,6 @@ function buildCabinQuerySchema(settings: AppSettings) {
         return;
       }
 
-      //* totalPrice و price با هم مجاز نیستند.
       if (value.price !== undefined && value.totalPrice !== undefined) {
         ctx.addIssue({
           code: "custom",
@@ -319,7 +310,6 @@ function buildCabinQuerySchema(settings: AppSettings) {
         });
       }
 
-      //* totalPrice فقط همراه با تاریخ‌ها معتبر است.
       if (value.totalPrice !== undefined && !hasStart) {
         ctx.addIssue({
           code: "custom",
@@ -403,7 +393,6 @@ export const listCabinsQueryValidation = (settings: AppSettings) => ({
   query: buildCabinQuerySchema(settings),
 });
 
-/** کوئری پیشنهادهای تخفیف لحظه‌آخری — فقط `limit` (پیش‌فرض ۵، حداکثر ۲۰). */
 export const lastMinuteQueryValidation = {
   query: limitQuerySchema(5, 20),
 };

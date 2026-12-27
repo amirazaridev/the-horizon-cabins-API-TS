@@ -4,10 +4,6 @@ import { DASHBOARD_ACTIVE_STATUSES } from "../constants/dashboard.constants.js";
 import { addDaysUtc } from "../utils/date.util.js";
 import type { DashboardFilters, DateRange } from "../types/dashboard.types.js";
 
-/**
- * select مشترک رزرو — دقیقاً فیلدهای `DashboardBooking` فرانت.
- * `observations` عمداً نیست (داشبورد لازم ندارد).
- */
 export const dashboardBookingSelect = {
   id: true,
   startDate: true,
@@ -30,7 +26,6 @@ export const dashboardBookingSelect = {
   cabin: { select: { id: true, name: true } },
 } satisfies Prisma.BookingSelect;
 
-/** select مشترک اقامتگاه — آینه‌ی `DashboardCabin` فرانت. */
 export const dashboardCabinSelect = {
   id: true,
   name: true,
@@ -59,10 +54,6 @@ export type DashboardCabinRow = Prisma.CabinGetPayload<{
   select: typeof dashboardCabinSelect;
 }>;
 
-/**
- * شرط تداخل شب با بازه (نیم‌باز): `startDate < to+1 AND endDate > from`.
- * عیناً هم‌منطق با `overlapsRange` فرانت (شب خروج اقامت حساب نمی‌شود).
- */
 function overlapRangeWhere(range: DateRange): Prisma.BookingWhereInput {
   return {
     startDate: { lt: addDaysUtc(range.to, 1) },
@@ -70,7 +61,6 @@ function overlapRangeWhere(range: DateRange): Prisma.BookingWhereInput {
   };
 }
 
-/** فیلترهای مشترک شهر/اقامتگاه/وضعیت روی رزرو. */
 function bookingFiltersWhere(filters: DashboardFilters): Prisma.BookingWhereInput {
   const where: Prisma.BookingWhereInput = {};
   if (filters.cabinIds.length) where.cabinId = { in: filters.cabinIds };
@@ -79,7 +69,6 @@ function bookingFiltersWhere(filters: DashboardFilters): Prisma.BookingWhereInpu
   return where;
 }
 
-/** رزروهای متداخل با بازه + فیلترها (شامل رزروهای عبوری از مرز). */
 export async function findBookingsInRange(
   range: DateRange,
   filters: DashboardFilters,
@@ -91,10 +80,7 @@ export async function findBookingsInRange(
   });
 }
 
-/** اقامتگاه‌های فعال بعد از فیلتر شهر/اقامتگاه. */
-export async function findCabins(
-  filters: DashboardFilters,
-): Promise<DashboardCabinRow[]> {
+export async function findCabins(filters: DashboardFilters): Promise<DashboardCabinRow[]> {
   const where: Prisma.CabinWhereInput = {};
   if (filters.cabinIds.length) where.id = { in: filters.cabinIds };
   if (filters.cityIds.length) where.cityId = { in: filters.cityIds };
@@ -106,10 +92,7 @@ export async function findCabins(
   });
 }
 
-/** رزروهای امروز (ورود یا خروج امروز) — مستقل از بازه و فیلترها. */
-export async function findTodayBookings(
-  today: Date,
-): Promise<DashboardBookingRow[]> {
+export async function findTodayBookings(today: Date): Promise<DashboardBookingRow[]> {
   return prisma.booking.findMany({
     where: {
       status: { in: [...DASHBOARD_ACTIVE_STATUSES] },
@@ -120,7 +103,6 @@ export async function findTodayBookings(
   });
 }
 
-/** رزروهای پیش‌رو — از امروز تا `horizonDays` روز بعد. */
 export async function findForwardBookings(
   today: Date,
   horizonDays: number,

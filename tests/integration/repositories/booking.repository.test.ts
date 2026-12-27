@@ -8,7 +8,6 @@ import { prisma } from "../../../src/config/database.js";
 const ctx = useIntegrationDb();
 void ctx;
 
-/** وقتی دیتابیس نیست، این فایل کامل skip می‌شود. */
 describe.skipIf(!isIntegrationDbAvailable())("booking.repository (integration)", () => {
   let cabinId: number;
   let otherCabinId: number;
@@ -214,7 +213,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.repository (integration)",
         endDate: utcDate("2030-06-15"),
       });
 
-      // بازه‌ی جدید از روز خروج شروع می‌شود → نباید هم‌پوشانی باشد.
       await expect(
         bookingRepository.hasOverlappingBooking(
           cabinId,
@@ -383,7 +381,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.repository (integration)",
     const now = new Date("2030-01-01T00:00:00.000Z");
 
     it("should return a booking that starts before `to` and ends after `to`", async () => {
-      // رزروی که از بازه بیرون می‌زند: start < to && end > to
       await createBooking({
         cabinId,
         guestId,
@@ -786,8 +783,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.repository (integration)",
         );
       }
 
-      // مستندسازی واقعیت: Prisma 7 با driver adapter کد P2039 می‌دهد و
-      // SQLSTATE اصلی 23P01 در meta.driverAdapterError.cause.originalCode است.
       expect(code).toBe("P2039");
       expect(originalCode).toBe("23P01");
     });
@@ -894,9 +889,6 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.repository (integration)",
         );
       }
 
-      // مستندسازی واقعیت: Prisma 7 با driver adapter هر دو نقض constraint
-      // (هم exclusion و هم CHECK) را با کد P2039 برمی‌گرداند و SQLSTATE اصلی
-      // در meta.driverAdapterError.cause.originalCode است (اینجا 23514).
       expect(code).toBe("P2039");
       expect(originalCode).toBe("23514");
     });

@@ -5,6 +5,7 @@
 A RESTful backend for a cabin booking platform, built with **Express.js** and **TypeScript**. Features JWT-based authentication with account lockout protection, role-based access control (admin/owner/guest), and a layered architecture (controllers → services → repositories) backed by **Prisma ORM** with PostgreSQL.
 
 ### Tech Stack
+
 - **Runtime:** Node.js (ESM)
 - **Framework:** Express 5
 - **Language:** TypeScript (strict mode)
@@ -13,6 +14,7 @@ A RESTful backend for a cabin booking platform, built with **Express.js** and **
 - **Auth:** JWT + bcrypt, with login-attempt rate limiting
 
 ### Architecture
+
 ```
 src/
   routes/         → API endpoints
@@ -24,6 +26,7 @@ src/
 ```
 
 ### Running the API
+
 ```bash
 npm install
 npm run prisma:generate
@@ -36,10 +39,10 @@ npm run dev
 
 Tests live in `tests/` and are split into two independent Vitest projects:
 
-| Project | Contains | Needs a database? | Script |
-| --- | --- | --- | --- |
-| **unit** | services (mocked repos), utils, validations | No | `npm run test:unit` |
-| **integration** | repositories, HTTP routes (supertest), jobs | Yes (test DB) | `npm run test:integration` |
+| Project         | Contains                                    | Needs a database? | Script                     |
+| --------------- | ------------------------------------------- | ----------------- | -------------------------- |
+| **unit**        | services (mocked repos), utils, validations | No                | `npm run test:unit`        |
+| **integration** | repositories, HTTP routes (supertest), jobs | Yes (test DB)     | `npm run test:integration` |
 
 ### Scripts
 
@@ -53,6 +56,7 @@ npm run test:db:setup      # create the test database (one-time)
 ```
 
 ### Test structure
+
 ```
 tests/
   setup/            → env loading, global setup, DB guard, test-DB creation script
@@ -101,4 +105,3 @@ before each integration test file, so tests are independent of run order.
 > **If the test database is unavailable**, the integration suite reports a clear
 > warning and **skips** its tests instead of failing — the unit suite is
 > unaffected.
-

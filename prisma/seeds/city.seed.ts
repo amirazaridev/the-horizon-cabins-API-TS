@@ -2,13 +2,6 @@ import { cities } from "./data/city.js";
 import { cabins } from "./data/cabin.js";
 import { prisma } from "../../src/config/database.js";
 
-/**
- * استخر عکس‌های دمو برای شهرها.
- *
- * ⚠️ موقتی (فقط برای دمو): چون هنوز عکس اختصاصی هر شهر وجود ندارد، عکس شاخص
- * کابین‌های seed را برمی‌داریم و به‌صورت چرخشی به شهرها نسبت می‌دهیم. با
- * اضافه‌شدن عکس‌های واقعی شهر، این تابع باید حذف شود.
- */
 const CITY_IMAGE_POOL = cabins
   .map((cabin) => cabin.images[0])
   .filter((url): url is string => Boolean(url));

@@ -19,7 +19,6 @@ interface FindAllCabinsParams {
   limit?: number;
   categorySlug?: string;
   filters?: CabinFilters;
-  /** پنجره‌ی startingPrice؛ پیش‌فرض از مقادیر پیش‌فرض تنظیمات. */
   startingPriceWindowDays?: number;
 }
 
@@ -88,15 +87,12 @@ export async function findAllCabins({
       where,
       skip,
       take: limit,
-      //* سورت‌های ستون‌محور (`newest`/`rating_desc`) در همین مسیر اعمال می‌شوند؛
-      //* سورت‌های قیمت/تعداد رزرو به مسیر خام می‌روند (needsPricingPath).
       orderBy: cabinOrderBy(filters?.sort),
       ...cabinInclude,
     }),
     prisma.cabin.count({ where }),
   ]);
 
-  //* مسیر بدون پارامتر قیمت: startingPrice را با یک کوئری گروهی اضافه می‌کنیم.
   const enriched = await enrichWithStartingPrice(data as CabinWithCity[], startingPriceWindowDays);
   return { data: enriched, total };
 }
@@ -123,7 +119,6 @@ export async function setCategoriesForCabin(cabinId: number, categoryIds: number
   ]);
 }
 
-/** همه‌ی amenities یکتا — به‌جای بارگذاری کل کابین‌ها، در دیتابیس unnest می‌کنیم. */
 export async function findAllAmenities(): Promise<string[]> {
   const rows = await prisma.$queryRaw<{ amenity: string }[]>(
     Prisma.sql`SELECT DISTINCT unnest("amenities") AS amenity FROM "cabins" ORDER BY amenity ASC`,
@@ -158,7 +153,6 @@ export async function deleteCabin(id: number): Promise<Cabin | null> {
   }
 }
 
-/** تعداد کابین‌هایی که `regularPrice`شان خارج از بازه‌ی [min, max] است. */
 export async function countCabinsOutsidePriceRange(
   min: number,
   max: number,
@@ -169,23 +163,10 @@ export async function countCabinsOutsidePriceRange(
   });
 }
 
-/**
- * پیشنهادهای «تخفیف لحظه‌آخری» برای سکشن لندینگ.
- *
- * منطق انتخاب: قاعده‌ی تخفیف فعال از نوع `dateRange` که **شروعش رسیده**
- * (`startDate <= today`) و **امروز یا فردا منقضی می‌شود**
- * (`endDate ∈ [today, today+1]`). تخفیف‌هایی که از فردا شروع می‌شوند وارد
- * نمی‌شوند (تصمیم پروژه).
- *
- * قیمت هر کارت از read-model `CabinDailyPrice` (نزدیک‌ترین شب تخفیف‌خورده)
- * می‌آید و `expiresAt` لحظه‌ی پایان روزِ `endDate` به وقت تهران است.
- * خروجی بر اساس نزدیک‌ترین انقضا مرتب می‌شود.
- */
 export async function findLastMinuteCabins(limit: number): Promise<LastMinuteCabin[]> {
   const today = todayInTimezone(TIMEZONE);
   const tomorrow = addDaysUtc(today, 1);
 
-  //* ۱. قواعد تخفیف فعالی که امروز/فردا منقضی می‌شوند.
   const rules = await prisma.priceRule.findMany({
     where: {
       type: "discount",
@@ -200,7 +181,6 @@ export async function findLastMinuteCabins(limit: number): Promise<LastMinuteCab
 
   if (rules.length === 0) return [];
 
-  //* ۲. برای هر کابین نزدیک‌ترین قاعده (کوچک‌ترین endDate) را نگه می‌داریم.
   const nearestByCabin = new Map<number, { endDate: Date; percent: number }>();
   for (const rule of rules) {
     if (rule.startDate === null || rule.endDate === null) continue;
@@ -209,7 +189,6 @@ export async function findLastMinuteCabins(limit: number): Promise<LastMinuteCab
     }
   }
 
-  //* ۳. مرتب بر اساس نزدیک‌ترین انقضا و برش به `limit`.
   const selected = [...nearestByCabin.entries()]
     .sort((a, b) => a[1].endDate.getTime() - b[1].endDate.getTime() || a[0] - b[0])
     .slice(0, limit);
@@ -218,7 +197,6 @@ export async function findLastMinuteCabins(limit: number): Promise<LastMinuteCab
 
   const cabinIds = selected.map(([cabinId]) => cabinId);
 
-  //* ۴. کابین‌ها و قیمت شب‌های تخفیف‌خورده را یک‌جا می‌گیریم (بدون N+1).
   const [cabins, priceRows] = await Promise.all([
     prisma.cabin.findMany({ where: { id: { in: cabinIds } }, ...cabinInclude }),
     prisma.cabinDailyPrice.findMany({
@@ -233,8 +211,10 @@ export async function findLastMinuteCabins(limit: number): Promise<LastMinuteCab
 
   const cabinById = new Map((cabins as CabinWithCity[]).map((cabin) => [cabin.id, cabin]));
 
-  //* ترتیب صعودی تاریخ ⇒ اولین ردیف هر کابین «نزدیک‌ترین شب تخفیف‌خورده» است.
-  const priceByCabin = new Map<number, { basePrice: number; finalPrice: number; discountPercent: number }>();
+  const priceByCabin = new Map<
+    number,
+    { basePrice: number; finalPrice: number; discountPercent: number }
+  >();
   for (const row of priceRows) {
     if (!priceByCabin.has(row.cabinId)) {
       priceByCabin.set(row.cabinId, {
@@ -251,7 +231,6 @@ export async function findLastMinuteCabins(limit: number): Promise<LastMinuteCab
     if (!cabin) continue;
 
     const price = priceByCabin.get(cabinId);
-    //* اگر تقویم قیمت ساخته نشده باشد، تخفیف درصدی را دستی اعمال می‌کنیم.
     const originalPrice = price?.basePrice ?? cabin.regularPrice;
     const finalPrice =
       price?.finalPrice ?? Math.floor((originalPrice * (100 - rule.percent)) / 100);

@@ -108,7 +108,9 @@ describe("setting.validation > assertConsistent", () => {
   });
 
   it("enforces minBookingLength <= maxBookingLength at the boundary", () => {
-    expect(() => assertConsistent({ ...base, minBookingLength: 30, maxBookingLength: 30 })).not.toThrow();
+    expect(() =>
+      assertConsistent({ ...base, minBookingLength: 30, maxBookingLength: 30 }),
+    ).not.toThrow();
     expect(() => assertConsistent({ ...base, minBookingLength: 31 })).toThrow(
       /maxBookingLength must be greater than or equal to minBookingLength/,
     );
@@ -133,7 +135,6 @@ describe("setting.validation > assertConsistent", () => {
   });
 
   it("enforces maxNightlyPrice >= minRegularPrice", () => {
-    // maxNightlyPrice=2M، surcharge=100 → maxRegularPrice مشتق = 1M.
     expect(() =>
       assertConsistent({
         ...base,

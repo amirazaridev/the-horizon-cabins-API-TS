@@ -38,7 +38,6 @@ const regionIdParamsSchema = z.object({
   regionId: z.string().regex(/^\d+$/, { message: "Region ID must be a number" }).transform(Number),
 });
 
-/** کوئری شهرهای پرطرفدار — `limit` اختیاری (پیش‌فرض ۸، حداکثر ۵۰). */
 const popularCitiesQuerySchema = limitQuerySchema(8);
 
 // -------------------------------------

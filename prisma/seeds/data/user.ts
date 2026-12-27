@@ -8,7 +8,6 @@ export interface SeedUser {
   guestFullName?: string;
 }
 
-
 export const users: Record<UserRole, SeedUser> = {
   owner: { email: "owner@horizon.local" },
   admin: { email: "admin@horizon.local" },
