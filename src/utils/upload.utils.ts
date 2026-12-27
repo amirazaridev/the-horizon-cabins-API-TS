@@ -3,6 +3,7 @@ import path from "path";
 
 import { AppError } from "./AppError.js";
 import env from "../config/env.js";
+import logger from "../config/logger.js";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE } from "../constants/upload.constants.js";
 import { ErrorCode } from "../constants/errorCodes.js";
 import { HTTP_STATUS } from "../constants/httpStatus.js";
@@ -31,7 +32,7 @@ export function extractFilePath(publicUrl: string) {
 async function uploadSingleImage(file: Express.Multer.File) {
   if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
     throw new AppError(
-      `فرمت ${file.mimetype} پشتیبانی نمی‌شود.`,
+      `File format ${file.mimetype} is not supported.`,
       HTTP_STATUS.BAD_REQUEST,
       ErrorCode.VALIDATION_ERROR,
     );
@@ -52,9 +53,9 @@ async function uploadSingleImage(file: Express.Multer.File) {
 
   if (!res.ok) {
     const errorBody = await res.text().catch(() => "");
-    console.error(`Supabase upload failed (${res.status}):`, errorBody);
+    logger.error(`Supabase upload failed (${res.status}): ${errorBody}`);
     throw new AppError(
-      "آپلود تصویر ناموفق بود.",
+      "Image upload failed.",
       HTTP_STATUS.INTERNAL_SERVER_ERROR,
       ErrorCode.INTERNAL_ERROR,
     );
@@ -73,7 +74,7 @@ export async function removeUploadedImages(paths: string[] = []) {
   });
 
   if (!res.ok) {
-    console.error("Supabase image removal failed:", await res.text().catch(() => ""));
+    logger.error(`Supabase image removal failed: ${await res.text().catch(() => "")}`);
   }
 }
 
@@ -87,7 +88,7 @@ export async function uploadCabinImages(files: Express.Multer.File[] = []) {
     if (file.size > MAX_FILE_SIZE) {
       await removeUploadedImages(uploadedPaths);
       throw new AppError(
-        "حجم هر تصویر نباید بیشتر از ۵ مگابایت باشد.",
+        "Each image must not exceed 5 MB.",
         HTTP_STATUS.BAD_REQUEST,
         ErrorCode.VALIDATION_ERROR,
       );
