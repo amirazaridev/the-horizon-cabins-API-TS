@@ -6,12 +6,18 @@ import routes from "./routes/index.js";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 import { notFoundHandler } from "./middlewares/notFound.middleware.js";
 import cookieParser from "cookie-parser";
+import env from "./config/env.js";
 
 function createApp(): Express {
   const app = express();
 
-  // app.use(helmet());
-  // app.use(cors());
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGINS.split(",").map((origin) => origin.trim()),
+      credentials: true,
+    }),
+  );
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
 

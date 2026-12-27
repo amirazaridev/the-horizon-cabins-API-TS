@@ -4,6 +4,7 @@ import { z } from "zod";
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   PORT: z.coerce.number().default(3000),
+  CORS_ORIGINS: z.string().default("http://localhost:3000"),
   DATABASE_URL: z.string(),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(9).max(15).default(10),
   MAX_LOGIN_ATTEMPTS: z.coerce.number().int().positive().default(5),
@@ -12,7 +13,7 @@ const envSchema = z.object({
     .int()
     .positive()
     .default(2 * 60 * 1000),
-  JWT_SECRET: z.string(),
+  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   JWT_EXPIRES_IN: z.coerce
     .number()
     .int()
