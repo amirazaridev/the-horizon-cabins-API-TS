@@ -113,6 +113,48 @@ describe("transaction.util / withSerializableRetry", () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it("should retry once on DriverAdapterError TransactionWriteConflict and succeed on the next attempt", async () => {
+    const conflict = new Error("write conflict", {
+      cause: { kind: "TransactionWriteConflict" },
+    });
+    conflict.name = "DriverAdapterError";
+    const fn = vi.fn().mockRejectedValueOnce(conflict).mockResolvedValue("recovered");
+
+    const { result } = withHandler(() => withSerializableRetry(fn));
+    await vi.advanceTimersByTimeAsync(200);
+
+    await expect(result).resolves.toEqual({ ok: true, value: "recovered" });
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("should rethrow DriverAdapterError after exhausting all retries", async () => {
+    const conflict = new Error("write conflict", {
+      cause: { kind: "TransactionWriteConflict" },
+    });
+    conflict.name = "DriverAdapterError";
+    const fn = vi.fn().mockRejectedValue(conflict);
+
+    const { result } = withHandler(() => withSerializableRetry(fn, 2));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await expect(result).resolves.toEqual({ ok: false, error: conflict });
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+
+  it("should NOT retry a DriverAdapterError with a non-conflict cause kind", async () => {
+    const connectionError = new Error("connection closed", {
+      cause: { kind: "ConnectionClosed" },
+    });
+    connectionError.name = "DriverAdapterError";
+    const fn = vi.fn().mockRejectedValue(connectionError);
+
+    const { result } = withHandler(() => withSerializableRetry(fn));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    await expect(result).resolves.toEqual({ ok: false, error: connectionError });
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
   it("should wait between 50 and 100 ms (inclusive) for backoff", async () => {
     const fn = vi.fn().mockRejectedValueOnce(prismaError("P2034")).mockResolvedValue("done");
 

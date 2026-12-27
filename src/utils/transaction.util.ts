@@ -4,6 +4,9 @@ import { Prisma } from "../generated/prisma/client.js";
 const SERIALIZABLE_CONFLICT_CODE = ["P2034","P2039"];
 
 function isSerializableConflict(error: unknown): boolean {
+  if (error instanceof Error && error.name === "DriverAdapterError") {
+    return (error.cause as { kind?: string } | undefined)?.kind === "TransactionWriteConflict";
+  }
   return (
     error instanceof Prisma.PrismaClientKnownRequestError &&
     SERIALIZABLE_CONFLICT_CODE.includes(error.code)

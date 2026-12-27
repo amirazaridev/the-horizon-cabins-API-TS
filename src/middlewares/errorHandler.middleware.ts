@@ -88,6 +88,16 @@ export const errorHandler = (err: unknown, req: Request, res: Response, _next: N
       message = "A database error occurred";
     }
   }
+  else if (
+    err instanceof Error &&
+    err.name === "DriverAdapterError" &&
+    (err.cause as { kind?: string } | undefined)?.kind === "TransactionWriteConflict"
+  ) {
+    statusCode = HTTP_STATUS.CONFLICT;
+    code = ErrorCode.TRANSACTION_CONFLICT;
+    message = "The request conflicted with another operation, please try again";
+    isOperational = true;
+  }
   //  خطای ساختاری Prisma
   else if (err instanceof Prisma.PrismaClientValidationError) {
     statusCode = 400;
