@@ -1,4 +1,4 @@
-import { CabinCategory } from "../../../src/generated/prisma/client";
+import { CabinCategory } from "../../../src/generated/prisma/client.js";
 
 export const cabinCategories: CabinCategory[] = [
   // Cabin 1

@@ -1,5 +1,5 @@
-import { addDaysUtc } from "../../../src/utils/date.util";
-import type { PriceRuleKind, PriceRuleType } from "../../../src/generated/prisma/enums";
+import { addDaysUtc } from "../../../src/utils/date.util.js";
+import type { PriceRuleKind, PriceRuleType } from "../../../src/generated/prisma/enums.js";
 
 export interface SamplePriceRule {
   cabinId: number;

@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "prisma7.config.ts"]
+  "include": ["src", "prisma", "prisma7.config.ts"]
 }

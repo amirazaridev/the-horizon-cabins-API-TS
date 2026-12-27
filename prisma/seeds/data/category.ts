@@ -1,4 +1,4 @@
-import { Category } from "../../../src/generated/prisma/client";
+import { Category } from "../../../src/generated/prisma/client.js";
 
 export const categories: Category[] = [
   {

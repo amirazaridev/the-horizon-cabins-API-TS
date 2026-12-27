@@ -1,13 +1,13 @@
-import { prisma } from "../src/config/database";
-import logger from "../src/config/logger";
-import { seedRegions } from "./seeds/region.seed";
-import { seedCabins } from "./seeds/cabin.seed";
-import { seedCities } from "./seeds/city.seed";
-import { seedCategories } from "./seeds/category.seed";
-import { seedCabinCategories } from "./seeds/cabin-category.seed";
-import { seedUsers } from "./seeds/user.seed";
-import { seedPriceRules } from "./seeds/price-rule.seed";
-import { rebuildAllCabinPriceCalendars } from "../src/services/price-calendar.service";
+import { prisma } from "../src/config/database.js";
+import logger from "../src/config/logger.js";
+import { seedRegions } from "./seeds/region.seed.js";
+import { seedCabins } from "./seeds/cabin.seed.js";
+import { seedCities } from "./seeds/city.seed.js";
+import { seedCategories } from "./seeds/category.seed.js";
+import { seedCabinCategories } from "./seeds/cabin-category.seed.js";
+import { seedUsers } from "./seeds/user.seed.js";
+import { seedPriceRules } from "./seeds/price-rule.seed.js";
+import { rebuildAllCabinPriceCalendars } from "../src/services/price-calendar.service.js";
 
 /**
  * The seed data uses explicit primary keys, and PostgreSQL does not advance a

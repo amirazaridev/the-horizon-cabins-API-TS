@@ -1,7 +1,7 @@
-import { prisma } from "../../src/config/database";
-import { todayInTimezone } from "../../src/utils/date.util";
-import { TIMEZONE } from "../../src/constants/booking.constants";
-import { buildSamplePriceRules } from "./data/price-rule";
+import { prisma } from "../../src/config/database.js";
+import { todayInTimezone } from "../../src/utils/date.util.js";
+import { TIMEZONE } from "../../src/constants/booking.constants.js";
+import { buildSamplePriceRules } from "./data/price-rule.js";
 
 
 export async function seedPriceRules(ownerId: number): Promise<number> {

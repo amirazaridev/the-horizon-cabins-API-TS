@@ -1,4 +1,4 @@
-import { Region } from "../../../src/generated/prisma/client";
+import { Region } from "../../../src/generated/prisma/client.js";
 
 /**
  * Regions are static reference data.

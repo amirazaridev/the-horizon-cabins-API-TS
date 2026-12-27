@@ -1,6 +1,6 @@
-import { prisma } from "../../src/config/database";
-import type { UserRole } from "../../src/generated/prisma/enums";
-import { users, SEED_USER_PASSWORD, type SeedUser } from "./data/user";
+import { prisma } from "../../src/config/database.js";
+import type { UserRole } from "../../src/generated/prisma/enums.js";
+import { users, SEED_USER_PASSWORD, type SeedUser } from "./data/user.js";
 
 /** شناسه‌ی حساب‌های پایه به‌تفکیک نقش. */
 export type SeededUserIds = Record<UserRole, number>;

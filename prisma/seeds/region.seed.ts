@@ -1,5 +1,5 @@
-import { regions } from "./data/region";
-import { prisma } from "../../src/config/database";
+import { regions } from "./data/region.js";
+import { prisma } from "../../src/config/database.js";
 
 export async function seedRegions() {
   const upsertPromises = regions.map((region) =>

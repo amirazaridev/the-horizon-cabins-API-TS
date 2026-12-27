@@ -1,5 +1,5 @@
-import { prisma } from "../../src/config/database";
-import { cabinCategories } from "./data/cabin-category";
+import { prisma } from "../../src/config/database.js";
+import { cabinCategories } from "./data/cabin-category.js";
 
 export async function seedCabinCategories() {
   const upsertPromises = cabinCategories.map((cabinCategory) =>

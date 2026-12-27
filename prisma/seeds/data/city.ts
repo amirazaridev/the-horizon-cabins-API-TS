@@ -1,4 +1,4 @@
-import { City } from "../../../src/generated/prisma/client";
+import { City } from "../../../src/generated/prisma/client.js";
 
 /**
  * Iranian cities grouped by region.
@@ -6,7 +6,7 @@ import { City } from "../../../src/generated/prisma/client";
  *   1 = شمال | 2 = شمال شرقی | 3 = شمال غربی | 4 = مرکزی
  *   5 = غرب | 6 = شرق       | 7 = جنوب      | 8 = جنوب شرقی
  */
-export const cities: City[] = [
+export const cities: Omit<City, "imageUrl">[] = [
   // -------------------------------------
   // شمال (north) — Caspian coast
   // -------------------------------------

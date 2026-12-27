@@ -1,5 +1,5 @@
-import { categories } from "./data/category";
-import { prisma } from "../../src/config/database";
+import { categories } from "./data/category.js";
+import { prisma } from "../../src/config/database.js";
 
 export async function seedCategories() {
   const upsertPromises = categories.map((category) =>

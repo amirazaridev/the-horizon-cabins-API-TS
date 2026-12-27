@@ -1,6 +1,6 @@
-import { cities } from "./data/city";
-import { cabins } from "./data/cabin";
-import { prisma } from "../../src/config/database";
+import { cities } from "./data/city.js";
+import { cabins } from "./data/cabin.js";
+import { prisma } from "../../src/config/database.js";
 
 /**
  * استخر عکس‌های دمو برای شهرها.

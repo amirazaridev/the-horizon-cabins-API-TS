@@ -1,4 +1,4 @@
-import type { UserRole } from "../../../src/generated/prisma/enums";
+import type { UserRole } from "../../../src/generated/prisma/enums.js";
 
 export const SEED_USER_PASSWORD = "12345678";
 
