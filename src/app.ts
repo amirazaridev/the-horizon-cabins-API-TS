@@ -3,6 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import logger from "./config/logger.js";
 import routes from "./routes/index.js";
+import healthRouter from "./routes/health.route.js";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 import { notFoundHandler } from "./middlewares/notFound.middleware.js";
 import cookieParser from "cookie-parser";
@@ -21,6 +22,7 @@ function createApp(): Express {
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
 
+  app.use("/health", healthRouter);
   app.use("/api/v1", routes);
 
   app.use(notFoundHandler);
