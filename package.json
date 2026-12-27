@@ -1,11 +1,19 @@
 {
   "name": "the-horizon-cabins-api",
   "version": "1.0.0",
-  "description": "API Express js for panel admin application and client application",
-  "license": "ISC",
+  "description": "Cabin booking REST API with dynamic pricing, concurrency-safe reservations, OTP authentication, and role-based access control, built with Express 5, TypeScript, and Prisma 7.",
+  "license": "MIT",
   "author": "Amirhossein-Azari",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amirazaridev/the-horizon-cabins-API-TS.git"
+  },
+  "homepage": "https://github.com/amirazaridev/the-horizon-cabins-API-TS#readme",
+  "bugs": {
+    "url": "https://github.com/amirazaridev/the-horizon-cabins-API-TS/issues"
+  },
   "type": "module",
-  "main": "server.js",
+  "main": "dist/server.js",
   "engines": {
     "node": ">=21"
   },
@@ -22,8 +30,11 @@
     "test:watch": "vitest --config vitest.unit.config.ts",
     "test:coverage": "vitest run --config vitest.unit.config.ts --coverage",
     "test:db:setup": "tsx tests/setup/create-test-db.ts",
+    "test:db:up": "docker compose -f docker-compose.test.yml up -d --wait",
+    "test:db:down": "docker compose -f docker-compose.test.yml down",
+    "typecheck": "tsc -p tsconfig.test.json",
     "prisma:reset-migrate": "prisma migrate reset",
-    "prisma:generate": "prisma generate"
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",

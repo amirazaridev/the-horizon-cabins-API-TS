@@ -75,7 +75,12 @@ const updateProfileBodySchema = z.object({
 
 export const updateProfileSchema = { body: updateProfileBodySchema };
 
-export type UpdateProfileInput = z.infer<typeof updateProfileBodySchema>;
+type UpdateProfileParsed = z.infer<typeof updateProfileBodySchema>;
+export type UpdateProfileInput = Omit<
+  UpdateProfileParsed,
+  "phoneNumber" | "nationalId" | "dateOfBirth"
+> &
+  Partial<Pick<UpdateProfileParsed, "phoneNumber" | "nationalId" | "dateOfBirth">>;
 
 /* ==========================================================================
    پنل مدیریت کاربران

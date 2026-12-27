@@ -36,6 +36,7 @@ export default async function globalSetup(): Promise<void> {
     await client.connect();
     await client.query("SELECT 1");
   } catch (error) {
+    if (process.env.CI) throw error;
     process.env.TEST_DB_AVAILABLE = "false";
     writeFileSync(DB_STATUS_FILE, "false", "utf8");
     console.warn(

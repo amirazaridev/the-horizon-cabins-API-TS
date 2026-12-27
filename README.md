@@ -1,5 +1,7 @@
 ## Cabin Booking API
 
+[![CI](https://github.com/amirazaridev/the-horizon-cabins-API-TS/actions/workflows/ci.yml/badge.svg)](https://github.com/amirazaridev/the-horizon-cabins-API-TS/actions/workflows/ci.yml)
+
 A RESTful backend for a cabin booking platform, built with **Express.js** and **TypeScript**. Features JWT-based authentication with account lockout protection, role-based access control (admin/owner/guest), and a layered architecture (controllers → services → repositories) backed by **Prisma ORM** with PostgreSQL.
 
 ### Tech Stack
