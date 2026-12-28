@@ -3,6 +3,7 @@ import * as priceCalendarController from "../controllers/price-calendar.controll
 import { protect, restrictTo } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { rebuildCalendarSchema } from "../validations/price-calendar.validation.js";
+import { OWNER_ROLES } from "../constants/role.constants.js";
 
 const router = Router();
 
@@ -10,7 +11,7 @@ router.use(protect);
 
 router.post(
   "/rebuild",
-  restrictTo("owner"),
+  restrictTo(...OWNER_ROLES),
   validate(rebuildCalendarSchema),
   priceCalendarController.rebuild,
 );

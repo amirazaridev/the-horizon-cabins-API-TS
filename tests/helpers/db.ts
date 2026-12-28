@@ -10,6 +10,8 @@ const TRUNCATABLE_TABLES = [
   "cabin_daily_prices",
   "users",
   "cabins",
+  "cabin_categories",
+  "categories",
   "cities",
   "regions",
   "settings",

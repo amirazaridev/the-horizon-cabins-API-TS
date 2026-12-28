@@ -10,11 +10,12 @@ import * as priceRuleValidation from "../validations/price-rule.validation.js";
 import * as priceCalendarValidation from "../validations/price-calendar.validation.js";
 import * as bookingValidation from "../validations/booking.validation.js";
 import { paginationMiddleware } from "../middlewares/pagination.middleware.js";
-import { BOOKING_ADMIN_ROLES } from "../constants/booking.constants.js";
+import { ADMIN_ROLES } from "../constants/role.constants.js";
+import { uploadCabinImages } from "../utils/upload.utils.js";
 
 const router = Router();
 
-const requireCabinAdmin = [protect, restrictTo(...BOOKING_ADMIN_ROLES)];
+const requireCabinAdmin = [protect, restrictTo(...ADMIN_ROLES)];
 
 router
   .route("/")
@@ -23,7 +24,12 @@ router
     paginationMiddleware,
     cabinController.getAll,
   )
-  .post(...requireCabinAdmin, cabinController.createCabin);
+  .post(
+    ...requireCabinAdmin,
+    uploadCabinImages,
+    validate(cabinValidation.createCabinSchema),
+    cabinController.createCabin,
+  );
 router.route("/amenities").get(cabinController.getAllAmenities);
 
 router.get(
@@ -48,13 +54,13 @@ router
   .route("/:cabinId/price-rules")
   .get(
     protect,
-    restrictTo(...BOOKING_ADMIN_ROLES),
+    restrictTo(...ADMIN_ROLES),
     validate(priceRuleValidation.listCabinPriceRulesSchema),
     priceRuleController.list,
   )
   .post(
     protect,
-    restrictTo(...BOOKING_ADMIN_ROLES),
+    restrictTo(...ADMIN_ROLES),
     validate(priceRuleValidation.createCabinPriceRuleSchema),
     priceRuleController.create,
   );

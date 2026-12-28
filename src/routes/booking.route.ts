@@ -4,7 +4,7 @@ import { protect, restrictTo } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import * as bookingValidation from "../validations/booking.validation.js";
 import { paginationMiddleware } from "../middlewares/pagination.middleware.js";
-import { BOOKING_ADMIN_ROLES } from "../constants/booking.constants.js";
+import { ADMIN_ROLES } from "../constants/role.constants.js";
 
 const router = Router();
 
@@ -36,7 +36,7 @@ router
 router
   .route("/:id/status")
   .patch(
-    restrictTo(...BOOKING_ADMIN_ROLES),
+    restrictTo(...ADMIN_ROLES),
     validate(bookingValidation.updateBookingStatusSchema),
     bookingController.updateStatus,
   );

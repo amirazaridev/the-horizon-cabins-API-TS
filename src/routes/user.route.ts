@@ -4,7 +4,7 @@ import { protect, restrictTo } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { paginationMiddleware } from "../middlewares/pagination.middleware.js";
 import * as userValidation from "../validations/user.validation.js";
-import { BOOKING_ADMIN_ROLES } from "../constants/booking.constants.js";
+import { ADMIN_ROLES, OWNER_ROLES } from "../constants/role.constants.js";
 
 const router = Router();
 
@@ -17,7 +17,7 @@ router
 
 router.get(
   "/",
-  restrictTo(...BOOKING_ADMIN_ROLES),
+  restrictTo(...ADMIN_ROLES),
   validate(userValidation.listUsersQueryValidation),
   paginationMiddleware,
   userController.getAll,
@@ -25,21 +25,21 @@ router.get(
 
 router.patch(
   "/:id/status",
-  restrictTo(...BOOKING_ADMIN_ROLES),
+  restrictTo(...ADMIN_ROLES),
   validate(userValidation.updateUserStatusSchema),
   userController.updateStatus,
 );
 
 router.patch(
   "/:id/role",
-  restrictTo("owner"),
+  restrictTo(...OWNER_ROLES),
   validate(userValidation.updateUserRoleSchema),
   userController.updateRole,
 );
 
 router.delete(
   "/:id",
-  restrictTo("owner"),
+  restrictTo(...OWNER_ROLES),
   validate(userValidation.deleteUserSchema),
   userController.remove,
 );
