@@ -52,7 +52,11 @@ describe("auth.service — login", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(userRepository.resetLoginAttempts).mockResolvedValue({} as never);
-    vi.mocked(userRepository.incrementLoginAttemptsWithLock).mockResolvedValue({} as never);
+    vi.mocked(userRepository.reserveLoginAttempt).mockResolvedValue({
+      allowed: true,
+      attempts: 1,
+      lockedUntil: null,
+    });
   });
 
   it("returns the safe user (without password) and a valid token on success", async () => {
@@ -68,7 +72,12 @@ describe("auth.service — login", () => {
     expect(decoded).toMatchObject({ id: USER_ID, role: "guest" });
 
     expect(userRepository.resetLoginAttempts).toHaveBeenCalledWith(USER_ID);
-    expect(userRepository.incrementLoginAttemptsWithLock).not.toHaveBeenCalled();
+    expect(userRepository.reserveLoginAttempt).toHaveBeenCalledTimes(1);
+    expect(userRepository.reserveLoginAttempt).toHaveBeenCalledWith(
+      USER_ID,
+      env.MAX_LOGIN_ATTEMPTS,
+      env.LOCK_DURATION_MS,
+    );
   });
 
   it("rejects an unknown email with 401 and does not touch login attempts", async () => {
@@ -79,11 +88,11 @@ describe("auth.service — login", () => {
       code: ErrorCode.UNAUTHORIZED,
       message: "Incorrect email or password",
     });
-    expect(userRepository.incrementLoginAttemptsWithLock).not.toHaveBeenCalled();
+    expect(userRepository.reserveLoginAttempt).not.toHaveBeenCalled();
     expect(userRepository.resetLoginAttempts).not.toHaveBeenCalled();
   });
 
-  it("rejects a wrong password with 401 and increments login attempts", async () => {
+  it("rejects a wrong password with 401 without resetting the reserved attempt", async () => {
     vi.mocked(userRepository.findUserByEmail).mockResolvedValue(makeUser() as never);
 
     await expect(authService.login(EMAIL, "WrongPassword!")).rejects.toMatchObject({
@@ -92,8 +101,8 @@ describe("auth.service — login", () => {
       message: "Incorrect email or password",
     });
 
-    expect(userRepository.incrementLoginAttemptsWithLock).toHaveBeenCalledTimes(1);
-    expect(userRepository.incrementLoginAttemptsWithLock).toHaveBeenCalledWith(
+    expect(userRepository.reserveLoginAttempt).toHaveBeenCalledTimes(1);
+    expect(userRepository.reserveLoginAttempt).toHaveBeenCalledWith(
       USER_ID,
       env.MAX_LOGIN_ATTEMPTS,
       env.LOCK_DURATION_MS,
@@ -105,13 +114,28 @@ describe("auth.service — login", () => {
     const current = makeUser();
 
     vi.mocked(userRepository.findUserByEmail).mockImplementation(async () => ({ ...current }) as never);
-    vi.mocked(userRepository.incrementLoginAttemptsWithLock).mockImplementation(
+    vi.mocked(userRepository.reserveLoginAttempt).mockImplementation(
       async (_userId, maxAttempts, lockDurationMs) => {
+        const now = new Date();
+        if (current.lockedUntil && current.lockedUntil > now) {
+          return { allowed: false, attempts: current.loginAttempts, lockedUntil: current.lockedUntil };
+        }
+        if (current.lockedUntil && current.lockedUntil <= now) {
+          current.loginAttempts = 0;
+          current.lockedUntil = null;
+        }
+        if (current.loginAttempts >= maxAttempts) {
+          return { allowed: false, attempts: current.loginAttempts, lockedUntil: current.lockedUntil };
+        }
         current.loginAttempts += 1;
         if (current.loginAttempts >= maxAttempts) {
-          current.lockedUntil = new Date(Date.now() + lockDurationMs);
+          current.lockedUntil = new Date(now.getTime() + lockDurationMs);
         }
-        return current as never;
+        return {
+          allowed: true,
+          attempts: current.loginAttempts,
+          lockedUntil: current.lockedUntil,
+        };
       },
     );
 
@@ -122,9 +146,7 @@ describe("auth.service — login", () => {
       });
     }
 
-    expect(userRepository.incrementLoginAttemptsWithLock).toHaveBeenCalledTimes(
-      env.MAX_LOGIN_ATTEMPTS,
-    );
+    expect(userRepository.reserveLoginAttempt).toHaveBeenCalledTimes(env.MAX_LOGIN_ATTEMPTS);
     expect(current.loginAttempts).toBe(env.MAX_LOGIN_ATTEMPTS);
     expect(current.lockedUntil).not.toBeNull();
     expect(current.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
@@ -136,13 +158,13 @@ describe("auth.service — login", () => {
       code: ErrorCode.UNAUTHORIZED,
       message: "Incorrect email or password",
     });
-    expect(userRepository.incrementLoginAttemptsWithLock).toHaveBeenCalledTimes(
-      env.MAX_LOGIN_ATTEMPTS,
+    expect(userRepository.reserveLoginAttempt).toHaveBeenCalledTimes(
+      env.MAX_LOGIN_ATTEMPTS + 1,
     );
     expect(userRepository.resetLoginAttempts).not.toHaveBeenCalled();
   });
 
-  it("resets an expired lock before validating the password and allows login", async () => {
+  it("allows login when the lock has expired and the reservation succeeds", async () => {
     const lockedUntil = new Date(Date.now() - 1000);
     vi.mocked(userRepository.findUserByEmail).mockResolvedValue(
       makeUser({ loginAttempts: env.MAX_LOGIN_ATTEMPTS, lockedUntil }) as never,
@@ -165,7 +187,7 @@ describe("auth.service — login", () => {
       message: "Your account has been deactivated. Please contact support.",
     });
     expect(userRepository.resetLoginAttempts).not.toHaveBeenCalled();
-    expect(userRepository.incrementLoginAttemptsWithLock).not.toHaveBeenCalled();
+    expect(userRepository.reserveLoginAttempt).toHaveBeenCalledTimes(1);
   });
 
   it("returns the generic 401 (not the deactivated message) for a deactivated account with a wrong password", async () => {

@@ -125,6 +125,35 @@ describe.skipIf(!isIntegrationDbAvailable())("POST /otp/verify (integration)", (
     expect(retry.body).toMatchObject({ code: ErrorCode.OTP_EXPIRED });
   });
 
+  it("allows at most maxAttempts parallel guesses without 500 errors", async () => {
+    const record = await seedCode();
+
+    const responses = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        request(app)
+          .post(VERIFY_PATH)
+          .send({ email: EMAIL, purpose: "signup", code: WRONG_CODE }),
+      ),
+    );
+
+    expect(responses.every((res) => res.status === 400)).toBe(true);
+    expect(
+      responses.every((res) =>
+        [ErrorCode.OTP_INVALID, ErrorCode.OTP_MAX_ATTEMPTS].includes(res.body.code),
+      ),
+    ).toBe(true);
+
+    const updated = await prisma.verificationCode.findUnique({ where: { id: record.id } });
+    expect(updated?.attempts).toBe(OTP_POLICY.maxAttempts);
+    expect(updated?.status).toBe("revoked");
+
+    const retry = await request(app)
+      .post(VERIFY_PATH)
+      .send({ email: EMAIL, purpose: "signup", code: CODE });
+    expect(retry.status).toBe(400);
+    expect(retry.body).toMatchObject({ code: ErrorCode.OTP_EXPIRED });
+  });
+
   it("rejects an expired code with 400 OTP_EXPIRED and marks the record revoked", async () => {
     const record = await seedCode({ expiresAt: new Date(Date.now() - 60_000) });
 

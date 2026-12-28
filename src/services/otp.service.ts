@@ -133,12 +133,27 @@ export async function verifyOtp(
     );
   }
 
+  const reservation = await otpRepository.reserveVerificationAttempt(
+    record.id,
+    record.maxAttempts,
+  );
+
+  if (!reservation) {
+    throw new AppError(
+      "Too many incorrect attempts. Please request a new code.",
+      HTTP_STATUS.BAD_REQUEST,
+      ErrorCode.OTP_MAX_ATTEMPTS,
+    );
+  }
+
   const isMatch = await compareCode(code, record.codeHash);
 
   if (!isMatch) {
-    const updated = await otpRepository.registerFailedAttempt(record.id, record.maxAttempts);
-    const remaining = Math.max(0, record.maxAttempts - updated.attempts);
-    const isLocked = updated.attempts >= record.maxAttempts;
+    const isLocked = reservation.attempts >= record.maxAttempts;
+    if (isLocked) {
+      await otpRepository.revokeVerificationCode(record.id);
+    }
+    const remaining = Math.max(0, record.maxAttempts - reservation.attempts);
 
     throw new AppError(
       isLocked

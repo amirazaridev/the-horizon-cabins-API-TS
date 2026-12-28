@@ -110,6 +110,28 @@ describe.skipIf(!isIntegrationDbAvailable())("POST /auth/login (integration)", (
     });
   });
 
+  it("caps parallel wrong-password attempts at MAX_LOGIN_ATTEMPTS without DB errors", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 25 }, () =>
+        request(app).post(LOGIN_PATH).send({ email: EMAIL, password: "WrongPassword!" }),
+      ),
+    );
+
+    expect(responses.every((res) => res.status === 401)).toBe(true);
+    expect(responses.every((res) => res.body.code === ErrorCode.UNAUTHORIZED)).toBe(true);
+
+    const row = await prisma.user.findUnique({ where: { id: userId } });
+    expect(row?.loginAttempts).toBe(env.MAX_LOGIN_ATTEMPTS);
+    expect(row?.lockedUntil).not.toBeNull();
+
+    const correct = await request(app).post(LOGIN_PATH).send({ email: EMAIL, password: PASSWORD });
+    expect(correct.status).toBe(401);
+    expect(correct.body).toMatchObject({
+      code: ErrorCode.UNAUTHORIZED,
+      message: "Incorrect email or password",
+    });
+  });
+
   it("rejects a deactivated account with 403 even when the password is correct", async () => {
     const inactiveEmail = "inactive.guest@test.local";
     await createUser({

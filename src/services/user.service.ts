@@ -11,8 +11,8 @@ import type { Prisma } from "../generated/prisma/client.js";
 import type { UserRole } from "../generated/prisma/enums.js";
 import type { UpdateProfileInput } from "../validations/user.validation.js";
 
-export async function incrementLoginAttempts(userId: number): Promise<void> {
-  await userRepository.incrementLoginAttemptsWithLock(
+export async function reserveLoginAttempt(userId: number) {
+  return userRepository.reserveLoginAttempt(
     userId,
     env.MAX_LOGIN_ATTEMPTS,
     env.LOCK_DURATION_MS,

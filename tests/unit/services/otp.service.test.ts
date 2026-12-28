@@ -222,7 +222,8 @@ describe("otp.service — verifyOtp", () => {
     vi.mocked(otpRepository.findActiveVerificationCode).mockResolvedValue(null);
     vi.mocked(otpRepository.findLatestVerificationCode).mockResolvedValue(null);
     vi.mocked(otpRepository.revokePendingVerificationCodes).mockResolvedValue(0);
-    vi.mocked(otpRepository.registerFailedAttempt).mockResolvedValue(makeRecord() as never);
+    vi.mocked(otpRepository.reserveVerificationAttempt).mockResolvedValue({ attempts: 1 });
+    vi.mocked(otpRepository.revokeVerificationCode).mockResolvedValue(undefined);
     vi.mocked(otpRepository.consumeVerificationCode).mockResolvedValue(makeRecord() as never);
   });
 
@@ -238,6 +239,10 @@ describe("otp.service — verifyOtp", () => {
       OTP_POLICY.verificationTokenTtlSeconds,
     );
 
+    expect(otpRepository.reserveVerificationAttempt).toHaveBeenCalledWith(
+      42,
+      OTP_POLICY.maxAttempts,
+    );
     expect(otpRepository.consumeVerificationCode).toHaveBeenCalledTimes(1);
     const [recordId, storedTokenHash, verificationExpiresAt] = vi.mocked(
       otpRepository.consumeVerificationCode,
@@ -249,15 +254,12 @@ describe("otp.service — verifyOtp", () => {
     expect(verificationExpiresAt.getTime()).toBeGreaterThanOrEqual(
       before + OTP_POLICY.verificationTokenTtlSeconds * 1000,
     );
-    expect(otpRepository.registerFailedAttempt).not.toHaveBeenCalled();
   });
 
-  it("rejects a wrong code before the attempt limit (400 OTP_INVALID) and records the attempt", async () => {
+  it("rejects a wrong code before the attempt limit (400 OTP_INVALID) using the reserved attempt", async () => {
     const record = makeRecord({ id: 42, attempts: 1 });
     vi.mocked(otpRepository.findActiveVerificationCode).mockResolvedValue(record as never);
-    vi.mocked(otpRepository.registerFailedAttempt).mockResolvedValue(
-      makeRecord({ id: 42, attempts: 2 }) as never,
-    );
+    vi.mocked(otpRepository.reserveVerificationAttempt).mockResolvedValue({ attempts: 2 });
 
     await expect(otpService.verifyOtp(EMAIL, "signup", WRONG_CODE)).rejects.toMatchObject({
       statusCode: HTTP_STATUS.BAD_REQUEST,
@@ -265,20 +267,35 @@ describe("otp.service — verifyOtp", () => {
       message: `Incorrect code. You have ${OTP_POLICY.maxAttempts - 2} attempt(s) remaining.`,
     });
 
-    expect(otpRepository.registerFailedAttempt).toHaveBeenCalledWith(42, OTP_POLICY.maxAttempts);
+    expect(otpRepository.reserveVerificationAttempt).toHaveBeenCalledWith(
+      42,
+      OTP_POLICY.maxAttempts,
+    );
+    expect(otpRepository.revokeVerificationCode).not.toHaveBeenCalled();
     expect(otpRepository.consumeVerificationCode).not.toHaveBeenCalled();
   });
 
-  it("rejects with OTP_MAX_ATTEMPTS when the failed attempt reaches maxAttempts", async () => {
+  it("rejects with OTP_MAX_ATTEMPTS and revokes when the reserved attempt reaches maxAttempts", async () => {
     const record = makeRecord({ id: 42, attempts: OTP_POLICY.maxAttempts - 1 });
     vi.mocked(otpRepository.findActiveVerificationCode).mockResolvedValue(record as never);
-    vi.mocked(otpRepository.registerFailedAttempt).mockResolvedValue(
-      makeRecord({
-        id: 42,
-        attempts: OTP_POLICY.maxAttempts,
-        status: "revoked",
-      }) as never,
-    );
+    vi.mocked(otpRepository.reserveVerificationAttempt).mockResolvedValue({
+      attempts: OTP_POLICY.maxAttempts,
+    });
+
+    await expect(otpService.verifyOtp(EMAIL, "signup", WRONG_CODE)).rejects.toMatchObject({
+      statusCode: HTTP_STATUS.BAD_REQUEST,
+      code: ErrorCode.OTP_MAX_ATTEMPTS,
+      message: "Too many incorrect attempts. Please request a new code.",
+    });
+
+    expect(otpRepository.revokeVerificationCode).toHaveBeenCalledWith(42);
+    expect(otpRepository.consumeVerificationCode).not.toHaveBeenCalled();
+  });
+
+  it("rejects with OTP_MAX_ATTEMPTS when no attempt can be reserved", async () => {
+    const record = makeRecord({ id: 42, attempts: OTP_POLICY.maxAttempts });
+    vi.mocked(otpRepository.findActiveVerificationCode).mockResolvedValue(record as never);
+    vi.mocked(otpRepository.reserveVerificationAttempt).mockResolvedValue(null);
 
     await expect(otpService.verifyOtp(EMAIL, "signup", WRONG_CODE)).rejects.toMatchObject({
       statusCode: HTTP_STATUS.BAD_REQUEST,

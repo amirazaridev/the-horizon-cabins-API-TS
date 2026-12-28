@@ -26,11 +26,12 @@ export async function login(
       ErrorCode.UNAUTHORIZED,
     );
 
-  if (user.lockedUntil && user.lockedUntil <= new Date()) {
-    await userService.resetLoginAttempts(user.id);
-  }
+  const { password: pw, ...safeUser } = user;
 
-  if (user.lockedUntil && user.lockedUntil > new Date()) {
+  // Reserve an attempt atomically before the expensive password comparison so
+  // parallel login requests cannot bypass MAX_LOGIN_ATTEMPTS.
+  const reservation = await userService.reserveLoginAttempt(user.id);
+  if (!reservation.allowed) {
     throw new AppError(
       "Incorrect email or password",
       HTTP_STATUS.UNAUTHORIZED,
@@ -38,12 +39,9 @@ export async function login(
     );
   }
 
-  const { password: pw, ...safeUser } = user;
-
   const isPasswordValid = await comparePassword(password, pw);
 
   if (!isPasswordValid) {
-    await userService.incrementLoginAttempts(user.id);
     throw new AppError(
       "Incorrect email or password",
       HTTP_STATUS.UNAUTHORIZED,

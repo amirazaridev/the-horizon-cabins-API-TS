@@ -63,25 +63,22 @@ export async function revokePendingVerificationCodes(
   return result.count;
 }
 
-export async function registerFailedAttempt(
+export async function reserveVerificationAttempt(
   id: number,
   maxAttempts: number,
-): Promise<VerificationCode> {
-  return prisma.$transaction(async (tx) => {
-    const current = await tx.verificationCode.update({
-      where: { id },
-      data: { attempts: { increment: 1 } },
-    });
+): Promise<{ attempts: number } | null> {
+  // Atomic reservation before comparing the code: concurrent guesses cannot
+  // read the same attempts count and all get checked.
+  const rows = await prisma.$queryRaw<Array<{ attempts: number }>>`
+    UPDATE "verification_codes"
+    SET "attempts" = "attempts" + 1, "updated_at" = NOW()
+    WHERE "id" = ${id}
+      AND "status" = 'pending'
+      AND "attempts" < ${maxAttempts}
+    RETURNING "attempts"
+  `;
 
-    if (current.attempts >= maxAttempts) {
-      return tx.verificationCode.update({
-        where: { id },
-        data: { status: OtpStatus.revoked },
-      });
-    }
-
-    return current;
-  });
+  return rows[0] ?? null;
 }
 
 export async function consumeVerificationCode(
@@ -123,8 +120,8 @@ export async function revokeVerificationToken(id: number): Promise<void> {
 }
 
 export async function revokeVerificationCode(id: number): Promise<void> {
-  await prisma.verificationCode.update({
-    where: { id },
+  await prisma.verificationCode.updateMany({
+    where: { id, status: OtpStatus.pending },
     data: { status: OtpStatus.revoked },
   });
 }

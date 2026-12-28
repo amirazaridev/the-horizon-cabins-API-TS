@@ -4,29 +4,49 @@ import type { UserRole } from "../generated/prisma/enums.js";
 import { adminUserSelect, type AdminUser, type UserFilters } from "../types/user.types.js";
 import type { SafeUser } from "../types/user.types.js";
 
-export async function incrementLoginAttemptsWithLock(
+export interface LoginAttemptReservation {
+  allowed: boolean;
+  attempts: number;
+  lockedUntil: Date | null;
+}
+
+export async function reserveLoginAttempt(
   userId: number,
   maxAttempts: number,
   lockDurationMs: number,
-): Promise<SafeUser> {
-  return await prisma.$transaction(async (tx) => {
-    const user = await tx.user.update({
-      where: { id: userId },
-      data: {
-        loginAttempts: { increment: 1 },
-        lastLoginAttempt: new Date(),
-      },
-    });
+): Promise<LoginAttemptReservation> {
+  const now = new Date();
+  const lockUntil = new Date(now.getTime() + lockDurationMs);
 
-    if (user.loginAttempts >= maxAttempts) {
-      return await tx.user.update({
-        where: { id: userId },
-        data: { lockedUntil: new Date(Date.now() + lockDurationMs) },
-      });
-    }
+  // Single atomic UPDATE: resets an expired lock, reserves one attempt only
+  // while under the limit, and sets the lock when the limit is reached.
+  const rows = await prisma.$queryRaw<Array<{ loginAttempts: number; lockedUntil: Date | null }>>`
+    UPDATE "users"
+    SET
+      "login_attempts" = CASE
+        WHEN "locked_until" IS NOT NULL AND "locked_until" <= ${now} THEN 1
+        ELSE "login_attempts" + 1
+      END,
+      "last_login_attempt" = ${now},
+      "locked_until" = CASE
+        WHEN "locked_until" IS NOT NULL AND "locked_until" <= ${now} THEN NULL
+        WHEN "login_attempts" + 1 >= ${maxAttempts} THEN CAST(${lockUntil} AS TIMESTAMPTZ)
+        ELSE "locked_until"
+      END
+    WHERE "id" = ${userId}
+      AND (
+        ("locked_until" IS NOT NULL AND "locked_until" <= ${now})
+        OR ("locked_until" IS NULL AND "login_attempts" < ${maxAttempts})
+      )
+    RETURNING "login_attempts" AS "loginAttempts", "locked_until" AS "lockedUntil"
+  `;
 
-    return user;
-  });
+  const row = rows[0];
+  if (!row) {
+    return { allowed: false, attempts: 0, lockedUntil: null };
+  }
+
+  return { allowed: true, attempts: row.loginAttempts, lockedUntil: row.lockedUntil };
 }
 
 export async function resetLoginAttempts(userId: number): Promise<SafeUser> {
