@@ -18,12 +18,12 @@ const envSchema = z.object({
     .number()
     .int()
     .positive()
-    .default(2 * 60 * 1000),
+    .default(2 * 60 * 60),
   JWT_COOKIE_EXPIRES_IN_MS: z.coerce
     .number()
     .int()
     .positive()
-    .default(2 * 60 * 1000),
+    .default(2 * 60 * 60 * 1000),
 
   // Supabase Storage
   SUPABASE_URL: z
