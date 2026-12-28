@@ -1,27 +1,17 @@
 import type { Request, Response, NextFunction } from "express";
 import * as otpService from "../services/otp.service.js";
-import * as userRepository from "../repositories/user.repository.js";
 import { sendSuccess } from "../utils/apiResponse.js";
 import type { RequestOtpInput, VerifyOtpInput } from "../validations/otp.validation.js";
+
+const GENERIC_OTP_SENT_MESSAGE = "If the address is eligible, a verification code has been sent.";
 
 export async function requestOtp(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { email, purpose } = req.body as RequestOtpInput;
 
-    if (purpose === "signup") {
-      const existing = await userRepository.findUserByEmail(email);
-      if (existing) {
-        sendSuccess(res, {
-          message: "If the address is eligible, a verification code has been sent.",
-          data: otpService.getOtpTiming(),
-        });
-        return;
-      }
-    }
-
     const result = await otpService.requestOtp(email, purpose);
     sendSuccess(res, {
-      message: "Verification code sent.",
+      message: GENERIC_OTP_SENT_MESSAGE,
       data: result,
     });
   } catch (error) {

@@ -32,9 +32,9 @@ export async function login(
 
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     throw new AppError(
-      "Account is locked. Please try again later.",
-      HTTP_STATUS.FORBIDDEN,
-      ErrorCode.FORBIDDEN,
+      "Incorrect email or password",
+      HTTP_STATUS.UNAUTHORIZED,
+      ErrorCode.UNAUTHORIZED,
     );
   }
 
@@ -48,6 +48,14 @@ export async function login(
       "Incorrect email or password",
       HTTP_STATUS.UNAUTHORIZED,
       ErrorCode.UNAUTHORIZED,
+    );
+  }
+
+  if (!user.active) {
+    throw new AppError(
+      "Your account has been deactivated. Please contact support.",
+      HTTP_STATUS.FORBIDDEN,
+      ErrorCode.FORBIDDEN,
     );
   }
 

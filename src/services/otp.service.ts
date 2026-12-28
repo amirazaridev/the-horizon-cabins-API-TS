@@ -11,6 +11,7 @@ import {
 } from "../utils/otp.utils.js";
 import { buildOtpEmail } from "../utils/otp-email.template.js";
 import * as otpRepository from "../repositories/otp.repository.js";
+import * as userRepository from "../repositories/user.repository.js";
 import * as mailService from "./mail.service.js";
 import logger from "../config/logger.js";
 import { OtpPurpose } from "../generated/prisma/enums.js";
@@ -52,6 +53,12 @@ export async function requestOtp(
 
   await enforceSendRateLimit(email, purpose, now);
 
+  // For signup OTPs, do not email an address that already has an account, but
+  // keep the same rate-limit/cooldown bookkeeping and response as new addresses
+  // so account existence is not revealed through this endpoint.
+  const isExistingSignup =
+    purposeType === "signup" && (await userRepository.findUserByEmail(email)) !== null;
+
   await otpRepository.revokePendingVerificationCodes(email, purpose);
 
   const code = generateNumericCode(OTP_POLICY.length);
@@ -69,6 +76,14 @@ export async function requestOtp(
     maxAttempts: OTP_POLICY.maxAttempts,
     expiresAt,
   });
+
+  if (isExistingSignup) {
+    await otpRepository.revokeVerificationCode(record.id);
+    return {
+      expiresInSeconds: OTP_POLICY.ttlSeconds,
+      resendAfterSeconds: OTP_POLICY.resendCooldownSeconds,
+    };
+  }
 
   const { subject, html, text } = buildOtpEmail({
     code,
