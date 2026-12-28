@@ -134,7 +134,10 @@ export async function updateCabin(
     throw new AppError(`Cabin with id ${id} not found`, HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
 
   const uploadedUrls = await uploadCabinImages(imageFiles);
-  const finalImages = [...(input.keepExistingImages ?? []), ...uploadedUrls];
+  const currentImages = existingCabin.images ?? [];
+  const { keepExistingImages, ...cabin } = input;
+  const keptImages = keepExistingImages?.filter((url) => currentImages.includes(url)) ?? currentImages;
+  const finalImages = [...keptImages, ...uploadedUrls];
 
   if (finalImages.length === 0) {
     await removeUploadedImages(uploadedUrls.map(extractFilePath));
@@ -145,7 +148,6 @@ export async function updateCabin(
     );
   }
 
-  const cabin = input;
   const priceChanged =
     cabin.regularPrice !== undefined && cabin.regularPrice !== existingCabin.regularPrice;
 

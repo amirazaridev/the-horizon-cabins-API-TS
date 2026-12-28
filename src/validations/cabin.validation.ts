@@ -11,9 +11,7 @@ import { CABIN_SORT_VALUES } from "../utils/cabin-sort.util.js";
 import { paginationQueryValidation } from "./pagination.validation.js";
 import { categorySlugQueryValidation } from "./category.validation.js";
 
-// -------------------------------------
 // Cabin Body
-// -------------------------------------
 
 function buildCabinBodySchema(settings: AppSettings) {
   return z.object({
@@ -117,12 +115,13 @@ function buildCabinBodySchema(settings: AppSettings) {
   });
 }
 
-export type CreateCabinInput = z.infer<ReturnType<typeof buildCabinBodySchema>>;
-export type UpdateCabinInput = Partial<CreateCabinInput>;
+const createCabinBodySchema = (settings: AppSettings) =>
+  buildCabinBodySchema(settings).omit({ keepExistingImages: true });
 
-// -------------------------------------
+export type CreateCabinInput = z.infer<ReturnType<typeof createCabinBodySchema>>;
+export type UpdateCabinInput = Partial<z.infer<ReturnType<typeof buildCabinBodySchema>>>;
+
 // Params
-// -------------------------------------
 
 const idParamsSchema = z.object({
   id: z
@@ -133,9 +132,7 @@ const idParamsSchema = z.object({
     .transform(Number),
 });
 
-// -------------------------------------
 // Query Helpers
-// -------------------------------------
 
 function parseAmenitiesQuery(value: unknown): unknown {
   if (value === undefined) return undefined;
@@ -157,9 +154,7 @@ function parseAmenitiesQuery(value: unknown): unknown {
   return value;
 }
 
-// -------------------------------------
 // Price
-// -------------------------------------
 
 const priceRangeSchema = z
   .string()
@@ -201,9 +196,7 @@ const priceRangeSchema = z
       }),
   );
 
-// -------------------------------------
 // Cabin Filters
-// -------------------------------------
 
 const optionalPositiveInt = (label: string) =>
   z.preprocess(
@@ -274,13 +267,10 @@ const cabinFiltersSchema = z.object({
 
   regionId: optionalPositiveInt("Region ID"),
 
-  // Legacy alias: `?city=` is still accepted and behaves exactly like `?cityId=`.
   city: optionalPositiveInt("City"),
 });
 
-// -------------------------------------
 // All Cabin Queries
-// -------------------------------------
 
 function buildCabinQuerySchema(settings: AppSettings) {
   return z
@@ -358,7 +348,6 @@ function buildCabinQuerySchema(settings: AppSettings) {
       }
     })
     .transform(({ city, cityId, ...rest }) => {
-      // `cityId` is the canonical parameter; `city` is kept as a legacy alias.
       const resolvedCityId = cityId ?? city;
 
       return {
@@ -368,16 +357,38 @@ function buildCabinQuerySchema(settings: AppSettings) {
     });
 }
 
-// -------------------------------------
 // Exported Validations
-// -------------------------------------
 
 export const createCabinSchema = (settings: AppSettings) => ({
-  body: buildCabinBodySchema(settings),
+  body: createCabinBodySchema(settings),
 });
 
 export const updateCabinSchema = (settings: AppSettings) => ({
-  body: buildCabinBodySchema(settings).partial(),
+  body: buildCabinBodySchema(settings)
+    .partial()
+    .extend({
+      latitude: z
+        .preprocess(
+          safeNumber,
+          z
+            .number()
+            .min(-90, { message: "Latitude must be between -90 and 90" })
+            .max(90, { message: "Latitude must be between -90 and 90" }),
+        )
+        .optional(),
+      longitude: z
+        .preprocess(
+          safeNumber,
+          z
+            .number()
+            .min(-180, { message: "Longitude must be between -180 and 180" })
+            .max(180, { message: "Longitude must be between -180 and 180" }),
+        )
+        .optional(),
+      keepExistingImages: z
+        .preprocess(safeArray, z.array(z.url({ message: "Invalid image URL" })))
+        .optional(),
+    }),
   params: idParamsSchema,
 });
 

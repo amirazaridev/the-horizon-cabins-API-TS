@@ -11,7 +11,7 @@ import * as priceCalendarValidation from "../validations/price-calendar.validati
 import * as bookingValidation from "../validations/booking.validation.js";
 import { paginationMiddleware } from "../middlewares/pagination.middleware.js";
 import { ADMIN_ROLES } from "../constants/role.constants.js";
-import { uploadCabinImages } from "../utils/upload.utils.js";
+import { uploadCabinImages } from "../middlewares/upload.middleware.js";
 
 const router = Router();
 
@@ -92,6 +92,7 @@ router
   )
   .patch(
     ...requireCabinAdmin,
+    uploadCabinImages,
     validate(cabinValidation.updateCabinSchema),
     cabinController.updateCabin,
   );
