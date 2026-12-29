@@ -184,7 +184,7 @@ describe.skipIf(!isIntegrationDbAvailable())("booking pricing (integration)", ()
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe("PRICE_CHANGED");
-      expect(res.body.errors.totalPrice).toBe(3_000_000);
+      expect(res.body.params.totalPrice).toBe(3_000_000);
     });
 
     it("accepts a matching expectedTotalPrice", async () => {

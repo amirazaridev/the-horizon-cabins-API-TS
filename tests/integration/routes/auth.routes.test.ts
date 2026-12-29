@@ -67,7 +67,7 @@ describe.skipIf(!isIntegrationDbAvailable())("POST /auth/login (integration)", (
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({
       status: "fail",
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
 
@@ -83,7 +83,7 @@ describe.skipIf(!isIntegrationDbAvailable())("POST /auth/login (integration)", (
 
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
   });
@@ -105,7 +105,7 @@ describe.skipIf(!isIntegrationDbAvailable())("POST /auth/login (integration)", (
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({
       status: "fail",
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
   });
@@ -118,7 +118,7 @@ describe.skipIf(!isIntegrationDbAvailable())("POST /auth/login (integration)", (
     );
 
     expect(responses.every((res) => res.status === 401)).toBe(true);
-    expect(responses.every((res) => res.body.code === ErrorCode.UNAUTHORIZED)).toBe(true);
+    expect(responses.every((res) => res.body.code === ErrorCode.INVALID_CREDENTIALS)).toBe(true);
 
     const row = await prisma.user.findUnique({ where: { id: userId } });
     expect(row?.loginAttempts).toBe(env.MAX_LOGIN_ATTEMPTS);
@@ -127,7 +127,7 @@ describe.skipIf(!isIntegrationDbAvailable())("POST /auth/login (integration)", (
     const correct = await request(app).post(LOGIN_PATH).send({ email: EMAIL, password: PASSWORD });
     expect(correct.status).toBe(401);
     expect(correct.body).toMatchObject({
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
   });

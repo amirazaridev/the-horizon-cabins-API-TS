@@ -24,7 +24,7 @@ export async function login(
     throw new AppError(
       "Incorrect email or password",
       HTTP_STATUS.UNAUTHORIZED,
-      ErrorCode.UNAUTHORIZED,
+      ErrorCode.INVALID_CREDENTIALS,
     );
 
   const { password: pw, ...safeUser } = user;
@@ -34,7 +34,7 @@ export async function login(
     throw new AppError(
       "Incorrect email or password",
       HTTP_STATUS.UNAUTHORIZED,
-      ErrorCode.UNAUTHORIZED,
+      ErrorCode.INVALID_CREDENTIALS,
     );
   }
 
@@ -44,7 +44,7 @@ export async function login(
     throw new AppError(
       "Incorrect email or password",
       HTTP_STATUS.UNAUTHORIZED,
-      ErrorCode.UNAUTHORIZED,
+      ErrorCode.INVALID_CREDENTIALS,
     );
   }
 
@@ -103,7 +103,7 @@ export async function verifyUserFromToken(
     throw new AppError(
       "The user belonging to this token does no longer exist. Please log in again",
       HTTP_STATUS.UNAUTHORIZED,
-      ErrorCode.UNAUTHORIZED,
+      ErrorCode.UNAUTHENTICATED,
     );
   }
 
@@ -119,7 +119,7 @@ export async function verifyUserFromToken(
     throw new AppError(
       "User recently changed password! Please log in again.",
       HTTP_STATUS.UNAUTHORIZED,
-      ErrorCode.UNAUTHORIZED,
+      ErrorCode.UNAUTHENTICATED,
     );
   }
 

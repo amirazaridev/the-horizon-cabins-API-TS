@@ -14,7 +14,7 @@ export async function protect(req: Request, res: Response, next: NextFunction): 
       throw new AppError(
         "No valid token provided",
         HTTP_STATUS.UNAUTHORIZED,
-        ErrorCode.UNAUTHORIZED,
+        ErrorCode.UNAUTHENTICATED,
       );
 
     const decoded = await verifyToken(token);

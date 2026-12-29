@@ -14,7 +14,7 @@ import type {
 
 export async function getMe(req: Request, res: Response): Promise<void> {
   if (!req.user) {
-    throw new AppError("Not authenticated", HTTP_STATUS.UNAUTHORIZED, ErrorCode.UNAUTHORIZED);
+    throw new AppError("Not authenticated", HTTP_STATUS.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED);
   }
 
   const profile = await userService.getUserProfile(req.user);
@@ -23,7 +23,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
 
 export async function updateMe(req: Request, res: Response): Promise<void> {
   if (!req.user) {
-    throw new AppError("Not authenticated", HTTP_STATUS.UNAUTHORIZED, ErrorCode.UNAUTHORIZED);
+    throw new AppError("Not authenticated", HTTP_STATUS.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED);
   }
 
   const input = getBody<UpdateProfileInput>(req);

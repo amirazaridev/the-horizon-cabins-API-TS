@@ -93,7 +93,7 @@ describe("auth.service — login", () => {
 
     await expect(authService.login(EMAIL, PASSWORD)).rejects.toMatchObject({
       statusCode: HTTP_STATUS.UNAUTHORIZED,
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
     expect(userRepository.reserveLoginAttempt).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe("auth.service — login", () => {
 
     await expect(authService.login(EMAIL, "WrongPassword!")).rejects.toMatchObject({
       statusCode: HTTP_STATUS.UNAUTHORIZED,
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
 
@@ -150,7 +150,7 @@ describe("auth.service — login", () => {
     for (let attempt = 0; attempt < env.MAX_LOGIN_ATTEMPTS; attempt += 1) {
       await expect(authService.login(EMAIL, "WrongPassword!")).rejects.toMatchObject({
         statusCode: HTTP_STATUS.UNAUTHORIZED,
-        code: ErrorCode.UNAUTHORIZED,
+        code: ErrorCode.INVALID_CREDENTIALS,
       });
     }
 
@@ -163,7 +163,7 @@ describe("auth.service — login", () => {
     // so the response does not reveal that the account exists (or is locked).
     await expect(authService.login(EMAIL, PASSWORD)).rejects.toMatchObject({
       statusCode: HTTP_STATUS.UNAUTHORIZED,
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
     expect(userRepository.reserveLoginAttempt).toHaveBeenCalledTimes(
@@ -205,7 +205,7 @@ describe("auth.service — login", () => {
 
     await expect(authService.login(EMAIL, "WrongPassword!")).rejects.toMatchObject({
       statusCode: HTTP_STATUS.UNAUTHORIZED,
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.INVALID_CREDENTIALS,
       message: "Incorrect email or password",
     });
   });
@@ -240,7 +240,7 @@ describe("auth.service — verifyUserFromToken", () => {
 
     await expect(authService.verifyUserFromToken(USER_ID, decoded.iat)).rejects.toMatchObject({
       statusCode: HTTP_STATUS.UNAUTHORIZED,
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.UNAUTHENTICATED,
       message: "User recently changed password! Please log in again.",
     });
   });
@@ -250,7 +250,7 @@ describe("auth.service — verifyUserFromToken", () => {
 
     await expect(authService.verifyUserFromToken(USER_ID, 1)).rejects.toMatchObject({
       statusCode: HTTP_STATUS.UNAUTHORIZED,
-      code: ErrorCode.UNAUTHORIZED,
+      code: ErrorCode.UNAUTHENTICATED,
     });
   });
 

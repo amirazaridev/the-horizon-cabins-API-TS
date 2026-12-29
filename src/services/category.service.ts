@@ -32,7 +32,7 @@ export async function getAllCategories(): Promise<CategoryResponse[]> {
 export async function getCategoryById(id: number): Promise<Category> {
   const category = await categoryRepository.findCategoryById(id);
   if (!category)
-    throw new AppError("Category not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Category not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CATEGORY_NOT_FOUND);
   return category;
 }
 
@@ -82,7 +82,7 @@ export async function updateCategory(id: number, input: UpdateCategoryInput): Pr
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2025") {
-        throw new AppError("Category not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+        throw new AppError("Category not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CATEGORY_NOT_FOUND);
       }
       if (error.code === "P2002") {
         const target = (error.meta?.target as string[] | undefined)?.join(", ");
@@ -118,11 +118,13 @@ export async function deleteCategory(id: number): Promise<void> {
       `This category is linked to ${cabinCount} cabin(s) and cannot be deleted`,
       HTTP_STATUS.CONFLICT,
       ErrorCode.RELATION_VIOLATION,
+      true,
+      { cabinCount },
     );
   }
 
   const deleted = await categoryRepository.deleteCategory(id);
   if (!deleted) {
-    throw new AppError("Category not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Category not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CATEGORY_NOT_FOUND);
   }
 }

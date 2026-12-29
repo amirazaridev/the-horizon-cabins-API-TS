@@ -139,6 +139,7 @@ describe("otp.service — requestOtp", () => {
     await expect(otpService.requestOtp(EMAIL, "signup")).rejects.toMatchObject({
       statusCode: HTTP_STATUS.TOO_MANY_REQUESTS,
       code: ErrorCode.OTP_RESEND_TOO_SOON,
+      params: { waitSeconds: expect.any(Number) },
       message: expect.stringContaining("Please wait"),
     });
 
@@ -192,6 +193,7 @@ describe("otp.service — requestOtp", () => {
     await expect(otpService.requestOtp(EMAIL, "signup")).rejects.toMatchObject({
       statusCode: HTTP_STATUS.TOO_MANY_REQUESTS,
       code: ErrorCode.OTP_RESEND_TOO_SOON,
+      params: { waitSeconds: expect.any(Number) },
     });
     expect(otpRepository.createVerificationCode).not.toHaveBeenCalled();
     expect(mailService.sendEmail).not.toHaveBeenCalled();

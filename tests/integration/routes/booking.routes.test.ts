@@ -55,7 +55,7 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
 
       expect(res.status).toBe(400);
       expect(res.body).toMatchObject({ status: "fail", code: "VALIDATION_ERROR" });
-      expect(Array.isArray(res.body.errors)).toBe(true);
+      expect(Array.isArray(res.body.params.fieldErrors)).toBe(true);
     });
 
     it("should reject a full ISO datetime for startDate", async () => {
@@ -508,7 +508,7 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
         .send({ status: "checkedIn" });
 
       expect(res.status).toBe(400);
-      expect(res.body.code).toBe("BOOKING_INVALID_STATUS_TRANSITION");
+      expect(res.body.code).toBe("BOOKING_CHECKIN_NOT_STARTED");
     });
 
     it("should let owner cancel a confirmed booking", async () => {
@@ -535,7 +535,7 @@ describe.skipIf(!isIntegrationDbAvailable())("booking.routes (integration)", () 
         .send({ status: "checkedIn" });
 
       expect(res.status).toBe(400);
-      expect(res.body.code).toBe("BOOKING_INVALID_STATUS_TRANSITION");
+      expect(res.body.code).toBe("BOOKING_STATUS_TRANSITION_NOT_ALLOWED");
     });
   });
 

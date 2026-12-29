@@ -224,7 +224,7 @@ export async function getCabinPriceCalendar(
   const window = getCalendarWindow(now);
 
   const cabin = await cabinRepository.findCabinById(cabinId);
-  if (!cabin) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+  if (!cabin) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
   const from = range.from ?? window.from;
   const to = range.to ?? window.to;
@@ -298,7 +298,7 @@ export async function rebuildCalendar(
 ): Promise<{ cabinsRebuilt: number; rowsWritten: number }> {
   if (cabinId !== undefined) {
     const cabin = await cabinRepository.findCabinById(cabinId);
-    if (!cabin) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    if (!cabin) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
     const rowsWritten = await rebuildCabinPriceCalendarStandalone(cabinId, undefined, now);
     return { cabinsRebuilt: 1, rowsWritten };

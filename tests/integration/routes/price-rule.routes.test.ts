@@ -284,7 +284,7 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
       return request(app).post(cabinRulesPath()).set("Cookie", cookieFor(admin)).send(body);
     }
 
-    it("allows 2 discounts and rejects the 3rd with 409 + details", async () => {
+    it("allows 2 discounts and rejects the 3rd with 409 + params", async () => {
       const base = validDateRangeBody();
       expect((await create(base)).status).toBe(201);
       expect((await create(base)).status).toBe(201);
@@ -292,7 +292,7 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
       const third = await create(base);
       expect(third.status).toBe(409);
       expect(third.body.code).toBe("PRICE_RULE_LIMIT_EXCEEDED");
-      expect(third.body.errors.violations[0]).toMatchObject({
+      expect(third.body.params.violations[0]).toMatchObject({
         type: "discount",
         reason: "MAX_COUNT",
         found: 3,
@@ -305,7 +305,7 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
       const res = await create({ ...validDateRangeBody(), percent: 21 });
 
       expect(res.status).toBe(409);
-      expect(res.body.errors.violations[0]).toMatchObject({ reason: "MAX_PERCENT", limit: 50 });
+      expect(res.body.params.violations[0]).toMatchObject({ reason: "MAX_PERCENT", limit: 50 });
     });
 
     it("detects a weekday-vs-dateRange overlap", async () => {
@@ -331,7 +331,7 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
       });
 
       expect(third.status).toBe(409);
-      expect(third.body.errors.violations[0]).toMatchObject({
+      expect(third.body.params.violations[0]).toMatchObject({
         type: "surcharge",
         reason: "MAX_COUNT",
         from: wed,
@@ -469,8 +469,8 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
 
       expect(res.status).toBe(409);
       expect(res.body.code).toBe("PRICE_RULE_LIMIT_EXCEEDED");
-      expect(res.body.errors.conflicts).toHaveLength(1);
-      expect(res.body.errors.conflicts[0].cabinId).toBe(conflicting.id);
+      expect(res.body.params.conflicts).toHaveLength(1);
+      expect(res.body.params.conflicts[0].cabinId).toBe(conflicting.id);
 
       const count = await prisma.priceRule.count({ where: { type: "discount" } });
       expect(count).toBe(2);
@@ -483,7 +483,7 @@ describe.skipIf(!isIntegrationDbAvailable())("price-rule.routes (integration)", 
         .send({ cabinIds: [cabinId, 999_999], rule: validDateRangeBody() });
 
       expect(res.status).toBe(404);
-      expect(res.body.errors.missingCabinIds).toEqual([999_999]);
+      expect(res.body.params.missingCabinIds).toEqual([999_999]);
     });
   });
 

@@ -45,7 +45,7 @@ export async function getAllRegions(): Promise<RegionResponse[]> {
 export async function getRegionCities(regionId: number): Promise<City[]> {
   const region = await locationRepository.findRegionById(regionId);
   if (!region) {
-    throw new AppError("Region not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Region not found", HTTP_STATUS.NOT_FOUND, ErrorCode.REGION_NOT_FOUND);
   }
   return locationRepository.findRegionCities(regionId);
 }
@@ -65,7 +65,7 @@ export async function getPopularCities(limit: number): Promise<PopularCity[]> {
 export async function createCity(input: CreateCityInput): Promise<City> {
   const region = await locationRepository.findRegionById(input.regionId);
   if (!region) {
-    throw new AppError("Region not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Region not found", HTTP_STATUS.NOT_FOUND, ErrorCode.REGION_NOT_FOUND);
   }
 
   try {
@@ -88,13 +88,13 @@ export async function createCity(input: CreateCityInput): Promise<City> {
 export async function updateCity(id: number, input: UpdateCityInput): Promise<City> {
   const city = await locationRepository.findCityById(id);
   if (!city) {
-    throw new AppError("City not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("City not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CITY_NOT_FOUND);
   }
 
   if (input.regionId !== undefined) {
     const region = await locationRepository.findRegionById(input.regionId);
     if (!region) {
-      throw new AppError("Region not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+      throw new AppError("Region not found", HTTP_STATUS.NOT_FOUND, ErrorCode.REGION_NOT_FOUND);
     }
   }
 
@@ -106,7 +106,7 @@ export async function updateCity(id: number, input: UpdateCityInput): Promise<Ci
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2025") {
-        throw new AppError("City not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+        throw new AppError("City not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CITY_NOT_FOUND);
       }
       if (error.code === "P2002") {
         throw new AppError(
@@ -127,11 +127,13 @@ export async function deleteCity(id: number): Promise<void> {
       `This city is linked to ${cabinCount} cabin(s) and cannot be deleted`,
       HTTP_STATUS.CONFLICT,
       ErrorCode.RELATION_VIOLATION,
+      true,
+      { cabinCount },
     );
   }
 
   const deleted = await locationRepository.deleteCity(id);
   if (!deleted) {
-    throw new AppError("City not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("City not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CITY_NOT_FOUND);
   }
 }

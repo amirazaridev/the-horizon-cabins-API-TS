@@ -98,7 +98,7 @@ export async function listRules(
   filters: priceRuleRepository.PriceRuleFilters,
 ): Promise<PriceRule[]> {
   const cabin = await cabinRepository.findCabinById(cabinId);
-  if (!cabin) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+  if (!cabin) throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
   return priceRuleRepository.findRulesForCabin(cabinId, filters);
 }
@@ -143,7 +143,7 @@ export async function createRule(
       async (tx) => {
         const locked = await priceRuleRepository.lockCabinForUpdate(cabinId, tx);
         if (!locked)
-          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
         const activeRules = await priceRuleRepository.findActiveRulesForCabin(cabinId, tx, today);
         const candidate: PricingRule = {
@@ -256,7 +256,7 @@ export async function updateRule(
 
         const locked = await priceRuleRepository.lockCabinForUpdate(existing.cabinId, tx);
         if (!locked)
-          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
         assertUpdateShapeMatchesKind(existing, input);
         if (input.percent !== undefined)
@@ -368,7 +368,7 @@ export async function deleteRule(id: number, actorId: number): Promise<void> {
 
         const locked = await priceRuleRepository.lockCabinForUpdate(existing.cabinId, tx);
         if (!locked)
-          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+          throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
         await priceRuleRepository.deleteRule(id, tx);
 
@@ -538,7 +538,7 @@ async function resolveBulkTargets(
     throw new AppError(
       "One or more cabins were not found",
       HTTP_STATUS.NOT_FOUND,
-      ErrorCode.NOT_FOUND,
+      ErrorCode.CABIN_NOT_FOUND,
       true,
       { missingCabinIds: missing },
     );

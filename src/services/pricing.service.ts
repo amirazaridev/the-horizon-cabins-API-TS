@@ -32,7 +32,7 @@ export async function getPriceQuote(
 
   const cabin = await cabinRepository.findCabinById(cabinId);
   if (!cabin) {
-    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
   }
 
   const limits = getPricingLimits();

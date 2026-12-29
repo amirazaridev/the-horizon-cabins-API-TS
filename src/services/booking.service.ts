@@ -74,7 +74,7 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
 
   const cabin = await cabinRepository.findCabinById(input.cabinId);
   if (!cabin) {
-    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
   }
 
   const maxGuests = Math.min(cabin.maxCapacity, settings.maxGuests);
@@ -83,6 +83,8 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
       `Maximum ${maxGuests} guests allowed for this cabin`,
       HTTP_STATUS.BAD_REQUEST,
       ErrorCode.BOOKING_GUEST_CAPACITY_EXCEEDED,
+      true,
+      { maxGuests },
     );
   }
 
@@ -121,6 +123,8 @@ export async function createBooking(input: CreateBookingInput, userId: number): 
             `You can have at most ${settings.maxPendingBookingsPerGuest} pending bookings`,
             HTTP_STATUS.CONFLICT,
             ErrorCode.BOOKING_PENDING_LIMIT_EXCEEDED,
+            true,
+            { maxPendingBookings: settings.maxPendingBookingsPerGuest },
           );
         }
 
@@ -296,7 +300,9 @@ export async function updateBookingStatus(id: number, input: UpdateStatusInput):
     throw new AppError(
       `Cannot transition from ${booking.status} to ${input.status}`,
       HTTP_STATUS.BAD_REQUEST,
-      ErrorCode.BOOKING_INVALID_STATUS_TRANSITION,
+      ErrorCode.BOOKING_STATUS_TRANSITION_NOT_ALLOWED,
+      true,
+      { fromStatus: booking.status, toStatus: input.status },
     );
   }
 
@@ -304,7 +310,7 @@ export async function updateBookingStatus(id: number, input: UpdateStatusInput):
     throw new AppError(
       "Check-in is not allowed before the booking start date",
       HTTP_STATUS.BAD_REQUEST,
-      ErrorCode.BOOKING_INVALID_STATUS_TRANSITION,
+      ErrorCode.BOOKING_CHECKIN_NOT_STARTED,
     );
   }
 
@@ -319,7 +325,7 @@ export async function updateBookingStatus(id: number, input: UpdateStatusInput):
     throw new AppError(
       "Booking status was changed by another request, please retry",
       HTTP_STATUS.CONFLICT,
-      ErrorCode.BOOKING_INVALID_STATUS_TRANSITION,
+      ErrorCode.BOOKING_MODIFIED_CONCURRENTLY,
     );
   }
 
@@ -344,7 +350,7 @@ export async function getBookedDates(
 
   const cabin = await cabinRepository.findCabinById(cabinId);
   if (!cabin) {
-    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
   }
 
   const settings = currentSettings();
@@ -357,6 +363,8 @@ export async function getBookedDates(
       `Date range cannot exceed ${settings.bookedDatesMaxRangeDays} days`,
       HTTP_STATUS.BAD_REQUEST,
       ErrorCode.BOOKING_INVALID_DATE_RANGE,
+      true,
+      { maxRangeDays: settings.bookedDatesMaxRangeDays },
     );
   }
 

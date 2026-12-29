@@ -36,6 +36,8 @@ export function validateStayRange(
       `Start date cannot be more than ${settings.maxAdvanceBookingDays} days in the future`,
       HTTP_STATUS.BAD_REQUEST,
       ErrorCode.BOOKING_INVALID_DATE_RANGE,
+      true,
+      { maxAdvanceBookingDays: settings.maxAdvanceBookingDays },
     );
   }
 
@@ -52,6 +54,8 @@ export function validateStayRange(
       `End date cannot be more than ${settings.maxAdvanceBookingDays} days in the future`,
       HTTP_STATUS.BAD_REQUEST,
       ErrorCode.BOOKING_INVALID_DATE_RANGE,
+      true,
+      { maxAdvanceBookingDays: settings.maxAdvanceBookingDays },
     );
   }
 
@@ -62,6 +66,8 @@ export function validateStayRange(
       `Booking must be between ${settings.minBookingLength} and ${settings.maxBookingLength} nights`,
       HTTP_STATUS.BAD_REQUEST,
       ErrorCode.BOOKING_INVALID_DATE_RANGE,
+      true,
+      { minNights: settings.minBookingLength, maxNights: settings.maxBookingLength },
     );
   }
 

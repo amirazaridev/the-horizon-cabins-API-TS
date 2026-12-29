@@ -92,7 +92,7 @@ describe.skipIf(!isIntegrationDbAvailable())("setting.service (integration)", ()
       settingService.updateSettings({ minRegularPrice: 2_000_000 }),
     ).rejects.toMatchObject({
       statusCode: HTTP_STATUS.CONFLICT,
-      details: { offenders: { cabinsOutsidePriceRange: 1 } },
+      params: { offenders: { cabinsOutsidePriceRange: 1 } },
     });
 
     expect(await prisma.setting.count()).toBe(0);

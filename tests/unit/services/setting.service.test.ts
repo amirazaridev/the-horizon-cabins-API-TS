@@ -168,7 +168,7 @@ describe("setting.service", () => {
       ).rejects.toMatchObject({
         statusCode: HTTP_STATUS.CONFLICT,
         code: ErrorCode.SETTINGS_INVALID,
-        details: { offenders: { cabinsOutsidePriceRange: 3 } },
+        params: { offenders: { cabinsOutsidePriceRange: 3 } },
       });
       expect(settingRepository.updateSettings).not.toHaveBeenCalled();
     });

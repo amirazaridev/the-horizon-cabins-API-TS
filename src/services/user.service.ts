@@ -172,6 +172,8 @@ async function assertOwnerLimit(): Promise<void> {
       `At most ${MAX_OWNERS} owners are allowed`,
       HTTP_STATUS.CONFLICT,
       ErrorCode.OWNER_LIMIT_REACHED,
+      true,
+      { maxOwners: MAX_OWNERS },
     );
   }
 }

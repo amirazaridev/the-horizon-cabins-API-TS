@@ -282,7 +282,7 @@ describe("booking.service", () => {
 
       await expect(bookingService.createBooking(validInput, USER_ID)).rejects.toMatchObject({
         statusCode: HTTP_STATUS.NOT_FOUND,
-        code: ErrorCode.NOT_FOUND,
+        code: ErrorCode.CABIN_NOT_FOUND,
       });
     });
 
@@ -292,6 +292,7 @@ describe("booking.service", () => {
       ).rejects.toMatchObject({
         statusCode: HTTP_STATUS.BAD_REQUEST,
         code: ErrorCode.BOOKING_GUEST_CAPACITY_EXCEEDED,
+        params: { maxGuests: expect.any(Number) },
       });
     });
 
@@ -325,6 +326,7 @@ describe("booking.service", () => {
       await expect(bookingService.createBooking(validInput, USER_ID)).rejects.toMatchObject({
         statusCode: HTTP_STATUS.CONFLICT,
         code: ErrorCode.BOOKING_PENDING_LIMIT_EXCEEDED,
+        params: { maxPendingBookings: DEFAULT_SETTINGS.maxPendingBookingsPerGuest },
       });
     });
 
@@ -788,7 +790,8 @@ describe("booking.service", () => {
         bookingService.updateBookingStatus(1, { status: "checkedIn" }),
       ).rejects.toMatchObject({
         statusCode: HTTP_STATUS.BAD_REQUEST,
-        code: ErrorCode.BOOKING_INVALID_STATUS_TRANSITION,
+        code: ErrorCode.BOOKING_STATUS_TRANSITION_NOT_ALLOWED,
+        params: { fromStatus: "pending", toStatus: "checkedIn" },
       });
     });
 
@@ -819,7 +822,7 @@ describe("booking.service", () => {
         bookingService.updateBookingStatus(1, { status: "checkedIn" }),
       ).rejects.toMatchObject({
         statusCode: HTTP_STATUS.BAD_REQUEST,
-        code: ErrorCode.BOOKING_INVALID_STATUS_TRANSITION,
+        code: ErrorCode.BOOKING_CHECKIN_NOT_STARTED,
       });
       expect(bookingRepository.transitionBookingStatus).not.toHaveBeenCalled();
     });
@@ -865,7 +868,7 @@ describe("booking.service", () => {
         bookingService.updateBookingStatus(1, { status: "checkedIn" }),
       ).rejects.toMatchObject({
         statusCode: HTTP_STATUS.CONFLICT,
-        code: ErrorCode.BOOKING_INVALID_STATUS_TRANSITION,
+        code: ErrorCode.BOOKING_MODIFIED_CONCURRENTLY,
       });
     });
 
@@ -970,7 +973,7 @@ describe("booking.service", () => {
 
       await expect(bookingService.getBookedDates(999, {})).rejects.toMatchObject({
         statusCode: HTTP_STATUS.NOT_FOUND,
-        code: ErrorCode.NOT_FOUND,
+        code: ErrorCode.CABIN_NOT_FOUND,
       });
     });
 

@@ -48,13 +48,13 @@ export async function getLastMinuteCabins(limit: number): Promise<LastMinuteCabi
 
 export async function getCabinById(id: number): Promise<Cabin> {
   const cabin = await cabinRepository.findCabinById(id);
-  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
   return cabin;
 }
 
 export async function getCabinCategories(cabinId: number): Promise<Category[]> {
   const cabin = await cabinRepository.findCabinById(cabinId);
-  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
   const cabinCategories = await cabinRepository.findCabinCategories(cabinId);
   return cabinCategories.map((cc) => cc.category);
@@ -62,7 +62,7 @@ export async function getCabinCategories(cabinId: number): Promise<Category[]> {
 
 export async function setCabinCategories(cabinId: number, categoryIds: number[]): Promise<void> {
   const cabin = await cabinRepository.findCabinById(cabinId);
-  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
   const uniqueIds = [...new Set(categoryIds)];
   const existingCategories = await categoryRepository.findCategoriesByIds(uniqueIds);
@@ -79,11 +79,11 @@ export async function setCabinCategories(cabinId: number, categoryIds: number[])
 
 export async function removeCabinCategory(cabinId: number, categoryId: number): Promise<void> {
   const cabin = await cabinRepository.findCabinById(cabinId);
-  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+  if (!cabin) throw new AppError("Cabin not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
   const category = await categoryRepository.findCategoryById(categoryId);
   if (!category)
-    throw new AppError("Category not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Category not found!", HTTP_STATUS.NOT_FOUND, ErrorCode.CATEGORY_NOT_FOUND);
 
   await cabinRepository.removeCabinCategory(cabinId, categoryId);
 }
@@ -131,7 +131,7 @@ export async function updateCabin(
 ): Promise<Cabin> {
   const existingCabin = await cabinRepository.findCabinById(id);
   if (!existingCabin)
-    throw new AppError(`Cabin with id ${id} not found`, HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError(`Cabin with id ${id} not found`, HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
   const uploadedUrls = await uploadCabinImages(imageFiles);
   const currentImages = existingCabin.images ?? [];
@@ -175,7 +175,7 @@ export async function updateCabin(
 export async function deleteCabin(id: number): Promise<void> {
   const deletedCabin = await cabinRepository.deleteCabin(id);
   if (!deletedCabin)
-    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.NOT_FOUND);
+    throw new AppError("Cabin not found", HTTP_STATUS.NOT_FOUND, ErrorCode.CABIN_NOT_FOUND);
 
   await removeUploadedImages((deletedCabin.images ?? []).map(extractFilePath));
 }

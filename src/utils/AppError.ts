@@ -5,20 +5,20 @@ export class AppError extends Error {
   public readonly statusCode: HttpStatusCode;
   public readonly code: ErrorCodeType;
   public readonly isOperational: boolean;
-  public readonly details?: unknown;
+  public readonly params?: Record<string, unknown>;
 
   constructor(
     message: string,
     statusCode: HttpStatusCode = HTTP_STATUS.INTERNAL_SERVER_ERROR,
     code: ErrorCodeType = ErrorCode.INTERNAL_ERROR,
     isOperational = true,
-    details?: unknown,
+    params?: Record<string, unknown>,
   ) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
     this.isOperational = isOperational;
-    this.details = details;
+    this.params = params;
     Error.captureStackTrace(this, this.constructor);
   }
 }

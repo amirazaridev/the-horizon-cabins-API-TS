@@ -161,6 +161,8 @@ export async function verifyOtp(
         : `Incorrect code. You have ${remaining} attempt(s) remaining.`,
       HTTP_STATUS.BAD_REQUEST,
       isLocked ? ErrorCode.OTP_MAX_ATTEMPTS : ErrorCode.OTP_INVALID,
+      true,
+      isLocked ? undefined : { remainingAttempts: remaining },
     );
   }
 
@@ -241,6 +243,8 @@ async function enforceSendRateLimit(email: string, purpose: OtpPurpose, now: Dat
         `Please wait ${waitSeconds} second(s) before requesting a new code.`,
         HTTP_STATUS.TOO_MANY_REQUESTS,
         ErrorCode.OTP_RESEND_TOO_SOON,
+        true,
+        { waitSeconds },
       );
     }
   }

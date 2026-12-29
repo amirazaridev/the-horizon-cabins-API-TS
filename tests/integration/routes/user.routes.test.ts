@@ -44,7 +44,7 @@ describe.skipIf(!isIntegrationDbAvailable())("user.routes (integration)", () => 
 
       expect(res.status).toBe(400);
       expect(res.body).toMatchObject({ status: "fail", code: "VALIDATION_ERROR" });
-      expect(Array.isArray(res.body.errors)).toBe(true);
+      expect(Array.isArray(res.body.params.fieldErrors)).toBe(true);
     });
 
     it("should update the guest profile and return the GET /user/me shape", async () => {
