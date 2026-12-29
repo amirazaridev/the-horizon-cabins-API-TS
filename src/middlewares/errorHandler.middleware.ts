@@ -74,13 +74,13 @@ export const errorHandler = (err: unknown, req: Request, res: Response, _next: N
     logger.info(err.issues);
   } else if (err instanceof Prisma.PrismaClientKnownRequestError) {
     const mapped = prismaErrorMap[err.code];
-    isOperational = true;
     if (mapped) {
+      isOperational = true;
       statusCode = mapped.statusCode;
       code = mapped.code;
       message = mapped.message;
     } else {
-      statusCode = 400;
+      statusCode = HTTP_STATUS.INTERNAL_SERVER_ERROR;
       code = ErrorCode.DATABASE_ERROR;
       message = "A database error occurred";
     }

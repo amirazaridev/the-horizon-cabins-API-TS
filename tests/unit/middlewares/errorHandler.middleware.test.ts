@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { NextFunction, Request, Response } from "express";
 import { errorHandler } from "../../../src/middlewares/errorHandler.middleware.js";
 import { ErrorCode } from "../../../src/constants/errorCodes.js";
+import { Prisma } from "../../../src/generated/prisma/client.js";
 
 vi.mock("../../../src/config/logger.js", () => ({
   default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -17,6 +18,13 @@ function driverAdapterError(cause: { kind?: string }) {
   const error = new Error("driver adapter failure", { cause });
   error.name = "DriverAdapterError";
   return error;
+}
+
+function prismaKnownError(code: string) {
+  return new Prisma.PrismaClientKnownRequestError("database failure", {
+    code,
+    clientVersion: "7.0.0-test",
+  });
 }
 
 describe("errorHandler middleware", () => {
@@ -58,5 +66,43 @@ describe("errorHandler middleware", () => {
 
     expect(status).toHaveBeenCalledWith(500);
     expect(json).toHaveBeenCalledWith(expect.objectContaining({ code: ErrorCode.INTERNAL_ERROR }));
+  });
+
+  it("maps an unmapped Prisma known request error (e.g. P2028) to 500 DATABASE_ERROR", () => {
+    const { res, status, json } = mockRes();
+    const err = prismaKnownError("P2028");
+
+    errorHandler(
+      err,
+      { method: "POST", originalUrl: "/api/v1/auth/signup" } as Request,
+      res,
+      vi.fn() as NextFunction,
+    );
+
+    expect(status).toHaveBeenCalledWith(500);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "error",
+        code: ErrorCode.DATABASE_ERROR,
+        message: "A database error occurred",
+      }),
+    );
+  });
+
+  it("still maps known Prisma errors such as P2002 to their specific status", () => {
+    const { res, status, json } = mockRes();
+    const err = prismaKnownError("P2002");
+
+    errorHandler(
+      err,
+      { method: "POST", originalUrl: "/api/v1/auth/signup" } as Request,
+      res,
+      vi.fn() as NextFunction,
+    );
+
+    expect(status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: ErrorCode.DUPLICATE_ENTRY }),
+    );
   });
 });
