@@ -7,12 +7,6 @@ const signupBodySchema = z.object({
     .max(100, { message: "Full name must be between 3 and 100 characters" })
     .trim(),
 
-  name: z
-    .string()
-    .min(4, { message: "Name must be at least 4 characters" })
-    .max(40, { message: "Name cannot exceed 40 characters" })
-    .optional(),
-
   email: z.string().email({ message: "Must be a valid email address" }).toLowerCase().trim(),
 
   password: z
