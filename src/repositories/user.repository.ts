@@ -1,4 +1,4 @@
-import { prisma } from "../config/database.js";
+import { prisma, type PrismaTransactionClient } from "../config/database.js";
 import { Prisma, User } from "../generated/prisma/client.js";
 import type { UserRole } from "../generated/prisma/enums.js";
 import { adminUserSelect, type AdminUser, type UserFilters } from "../types/user.types.js";
@@ -9,6 +9,8 @@ export interface LoginAttemptReservation {
   attempts: number;
   lockedUntil: Date | null;
 }
+
+type Db = typeof prisma | PrismaTransactionClient;
 
 export async function reserveLoginAttempt(
   userId: number,
@@ -71,8 +73,11 @@ export async function findUserById(id: number): Promise<SafeUser | null> {
   return prisma.user.findUnique({ where: { id } });
 }
 
-export async function createUser(data: Prisma.UserCreateInput): Promise<SafeUser> {
-  return prisma.user.create({ data });
+export async function createUser(
+  data: Prisma.UserCreateInput,
+  db: Db = prisma,
+): Promise<SafeUser> {
+  return db.user.create({ data });
 }
 
 function buildUserWhereClause(filters: UserFilters): Prisma.UserWhereInput {

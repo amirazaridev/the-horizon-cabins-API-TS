@@ -1,8 +1,13 @@
-import { prisma } from "../config/database.js";
+import { prisma, type PrismaTransactionClient } from "../config/database.js";
 import type { Guest, Prisma } from "../generated/prisma/client.js";
 
-export async function createGuest(data: Prisma.GuestUncheckedCreateInput): Promise<Guest> {
-  return await prisma.guest.create({ data });
+type Db = typeof prisma | PrismaTransactionClient;
+
+export async function createGuest(
+  data: Prisma.GuestUncheckedCreateInput,
+  db: Db = prisma,
+): Promise<Guest> {
+  return await db.guest.create({ data });
 }
 
 export async function findGuestByUserId(userId: number) {

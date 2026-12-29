@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import * as authService from "../../../src/services/auth.service.js";
 import * as userRepository from "../../../src/repositories/user.repository.js";
+import * as guestRepository from "../../../src/repositories/guest.repository.js";
+import * as otpService from "../../../src/services/otp.service.js";
+import { prisma } from "../../../src/config/database.js";
 import { hashPassword } from "../../../src/utils/password.utils.js";
 import { signToken, verifyToken } from "../../../src/utils/jwt.utils.js";
 import { ErrorCode } from "../../../src/constants/errorCodes.js";
@@ -10,6 +13,11 @@ import env from "../../../src/config/env.js";
 vi.mock("../../../src/repositories/user.repository.js");
 vi.mock("../../../src/repositories/guest.repository.js");
 vi.mock("../../../src/services/otp.service.js");
+vi.mock("../../../src/config/database.js", () => ({
+  prisma: {
+    $transaction: vi.fn(),
+  },
+}));
 
 const USER_ID = 7;
 const EMAIL = "guest@test.local";
@@ -254,5 +262,69 @@ describe("auth.service — verifyUserFromToken", () => {
       statusCode: HTTP_STATUS.FORBIDDEN,
       code: ErrorCode.FORBIDDEN,
     });
+  });
+});
+
+describe("auth.service — signup", () => {
+  const FULL_NAME = "Ali Rezaei";
+  const VERIFICATION_TOKEN = "verification-token";
+  const RECORD_ID = 42;
+  const txStub = {};
+
+  const signupInput = {
+    fullName: FULL_NAME,
+    email: EMAIL,
+    password: PASSWORD,
+    verificationToken: VERIFICATION_TOKEN,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(otpService.consumeVerificationToken).mockResolvedValue({ recordId: RECORD_ID });
+    vi.mocked(otpService.invalidateVerificationToken).mockResolvedValue(undefined);
+    vi.mocked(userRepository.findUserByEmail).mockResolvedValue(null);
+    vi.mocked(userRepository.createUser).mockResolvedValue(makeUser() as never);
+    vi.mocked(guestRepository.createGuest).mockResolvedValue({ id: 1, userId: USER_ID } as never);
+    vi.mocked(prisma.$transaction).mockImplementation(((callback: (tx: unknown) => unknown) =>
+      callback(txStub)) as never);
+  });
+
+  it("creates the user and guest profile inside a single transaction", async () => {
+    const result = await authService.signup(signupInput);
+
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(userRepository.createUser).toHaveBeenCalledTimes(1);
+    expect(userRepository.createUser).toHaveBeenCalledWith(
+      { email: EMAIL, password: PASSWORD },
+      txStub,
+    );
+    expect(guestRepository.createGuest).toHaveBeenCalledTimes(1);
+    expect(guestRepository.createGuest).toHaveBeenCalledWith(
+      { fullName: FULL_NAME, userId: USER_ID },
+      txStub,
+    );
+    expect(otpService.invalidateVerificationToken).toHaveBeenCalledWith(RECORD_ID);
+    expect(result.user).toMatchObject({ id: USER_ID, email: EMAIL });
+    expect(typeof result.token).toBe("string");
+  });
+
+  it("rejects an already-registered email with 409 without opening a transaction", async () => {
+    vi.mocked(userRepository.findUserByEmail).mockResolvedValue(makeUser() as never);
+
+    await expect(authService.signup(signupInput)).rejects.toMatchObject({
+      statusCode: HTTP_STATUS.CONFLICT,
+      code: ErrorCode.DUPLICATE_EMAIL,
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(userRepository.createUser).not.toHaveBeenCalled();
+    expect(guestRepository.createGuest).not.toHaveBeenCalled();
+    expect(otpService.invalidateVerificationToken).not.toHaveBeenCalled();
+  });
+
+  it("propagates a guest creation failure and does not invalidate the verification token", async () => {
+    vi.mocked(guestRepository.createGuest).mockRejectedValue(new Error("guest insert failed"));
+
+    await expect(authService.signup(signupInput)).rejects.toThrow("guest insert failed");
+    expect(otpService.invalidateVerificationToken).not.toHaveBeenCalled();
   });
 });

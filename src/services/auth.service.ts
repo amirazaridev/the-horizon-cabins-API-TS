@@ -1,6 +1,7 @@
 import { AppError } from "../utils/AppError.js";
 import { signToken } from "../utils/jwt.utils.js";
 import { comparePassword, isPasswordChangedAfter } from "../utils/password.utils.js";
+import { prisma } from "../config/database.js";
 import * as userRepository from "../repositories/user.repository.js";
 import * as guestRepository from "../repositories/guest.repository.js";
 import * as userService from "./user.service.js";
@@ -28,8 +29,6 @@ export async function login(
 
   const { password: pw, ...safeUser } = user;
 
-  // Reserve an attempt atomically before the expensive password comparison so
-  // parallel login requests cannot bypass MAX_LOGIN_ATTEMPTS.
   const reservation = await userService.reserveLoginAttempt(user.id);
   if (!reservation.allowed) {
     throw new AppError(
@@ -82,9 +81,11 @@ export async function signup(input: SignupInput): Promise<{ user: SafeUser; toke
     );
   }
 
-  const user = await userRepository.createUser(userData);
-
-  await guestRepository.createGuest({ fullName, userId: user.id });
+  const user = await prisma.$transaction(async (tx) => {
+    const createdUser = await userRepository.createUser(userData, tx);
+    await guestRepository.createGuest({ fullName, userId: createdUser.id }, tx);
+    return createdUser;
+  });
 
   await otpService.invalidateVerificationToken(recordId);
 
